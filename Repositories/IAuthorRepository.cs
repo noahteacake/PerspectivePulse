@@ -1,0 +1,13 @@
+﻿using PerspectivePulse.Models;
+
+namespace PerspectivePulse.Repositories
+{
+    public interface IAuthorRepository
+    {
+        Task<IEnumerable<AuthorRecord>> GetByNormalizedNamesAsync(IEnumerable<string> normalizedNames);
+        Task InsertAuthorsAsync(IEnumerable<AuthorRecord> authors);
+        Task InsertSuggestedEditAsync(SuggestedEditRequest edit);
+        Task<IEnumerable<LookupOption>> GetReligiousAffiliationsAsync();
+        Task<IEnumerable<LookupOption>> GetSocioeconomicClassesAsync();
+    }
+}
