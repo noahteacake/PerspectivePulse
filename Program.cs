@@ -13,6 +13,9 @@ builder.Services.AddEndpointsApiExplorer();
 
 builder.Services.AddScoped<IAuthorRepository, AuthorRepository>();
 builder.Services.AddScoped<ITextExtractorService, TextExtractorService>();
+builder.Services.AddScoped<ITextScrubberService, TextScrubberService>();
+builder.Services.AddHttpClient<IGeminiService, GeminiService>();
+builder.Services.AddScoped<IAuditService, AuditService>();
 
 var app = builder.Build();
 

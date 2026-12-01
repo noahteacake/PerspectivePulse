@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using PerspectivePulse.Models;
 using PerspectivePulse.Repositories;
 using PerspectivePulse.Services;
 
@@ -10,12 +11,17 @@ public class AuditController : ControllerBase
 {
     private readonly ITextExtractorService _textExtractor;
     private readonly IAuthorRepository _authorRepo;
-
-    public AuditController(ITextExtractorService textExtractor, IAuthorRepository authorRepo)
+    private readonly IAuditService _auditService;
+    public AuditController(
+    ITextExtractorService textExtractor,
+    IAuthorRepository authorRepo,
+    IAuditService auditService)
     {
         _textExtractor = textExtractor;
         _authorRepo = authorRepo;
+        _auditService = auditService;
     }
+
 
     [HttpGet("lookups")]
     public async Task<IActionResult> GetLookups()
@@ -46,4 +52,35 @@ public class AuditController : ControllerBase
             return BadRequest(ex.Message);
         }
     }
+
+    [HttpPost("analyze")]
+    public async Task<IActionResult> AnalyzeSyllabus(IFormFile file)
+    {
+        if (file == null || file.Length == 0)
+            return BadRequest("No file uploaded.");
+
+        try
+        {
+            var result = await _auditService.AnalyzeSyllabusAsync(file);
+            return Ok(result);
+        }
+        catch (NotSupportedException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+        catch (HttpRequestException ex)
+        {
+            return StatusCode(502, ex.Message);
+        }
+    }
+    [HttpPost("suggest-edit")]
+    public async Task<IActionResult> SuggestEdit([FromBody] SuggestedEditRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.AuthorName))
+            return BadRequest("AuthorName is required.");
+
+        await _authorRepo.InsertSuggestedEditAsync(request);
+        return Ok(new { Message = "Correction flag submitted for review." });
+    }
 }
+
