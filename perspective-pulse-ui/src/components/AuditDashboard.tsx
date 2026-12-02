@@ -1,0 +1,256 @@
+﻿import React, { useMemo } from 'react';
+import {
+    Users,
+    Database,
+    Sparkles,
+    CheckCircle2,
+    Edit3,
+    RotateCcw,
+    Globe,
+} from 'lucide-react';
+import type { AuditResponse, AuthorAuditItem, BreakdownStat } from '../types/audit';
+import '../styles/AuditDashboard.css';
+
+interface AuditDashboardProps {
+    result: AuditResponse;
+    onReset: () => void;
+    onSelectAuthorForEdit: (author: AuthorAuditItem) => void;
+}
+function getBirthCentury(birthYear: number | null): string {
+    if (!birthYear) return 'Unknown / Unspecified';
+    if (birthYear < 0) {
+        const century = Math.ceil(Math.abs(birthYear) / 100);
+        return `${century}th Century BCE`;
+    }
+    const century = Math.ceil(birthYear / 100);
+    const suffix =
+        century % 100 >= 11 && century % 100 <= 13
+            ? 'th'
+            : century % 10 === 1
+                ? 'st'
+                : century % 10 === 2
+                    ? 'nd'
+                    : century % 10 === 3
+                        ? 'rd'
+                        : 'th';
+    return `${century}${suffix} Century`;
+}
+function computeBreakdown(
+    authors: AuthorAuditItem[],
+    selector: (a: AuthorAuditItem) => string
+): BreakdownStat[] {
+    const total = authors.length;
+    if (total === 0) return [];
+
+    const counts = new Map<string, number>();
+    for (const author of authors) {
+        const key = selector(author) || 'Unknown / Unspecified';
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+
+    return Array.from(counts.entries())
+        .map(([label, count]) => ({
+            label,
+            count,
+            percentage: Math.round((count / total) * 1000) / 10,
+        }))
+        .sort((a, b) => b.count - a.count);
+}
+
+const BreakdownCard: React.FC<{
+    title: string;
+    stats: BreakdownStat[];
+    barColor: string;
+}> = ({ title, stats, barColor }) => (
+    <div className="breakdown-card">
+        <h3 className="breakdown-title">{title}</h3>
+        <div className="breakdown-list">
+            {stats.map((stat) => (
+                <div key={stat.label}>
+                    <div className="breakdown-row-header">
+                        <span className="fw-medium">{stat.label}</span>
+                        <span className="text-muted">
+                            {stat.count} ({stat.percentage}%)
+                        </span>
+                    </div>
+                    <div className="breakdown-bar-track">
+                        <div
+                            className="breakdown-bar-fill"
+                            style={{ width: `${stat.percentage}%`, backgroundColor: barColor }}
+                        />
+                    </div>
+                </div>
+            ))}
+        </div>
+    </div>
+);
+
+export const AuditDashboard: React.FC<AuditDashboardProps> = ({
+    result,
+    onReset,
+    onSelectAuthorForEdit,
+}) => {
+    const breakdowns = useMemo(() => {
+        const authors = result.authors || [];
+        return {
+            gender: computeBreakdown(authors, (a) => a.gender),
+            race: computeBreakdown(authors, (a) => a.raceEthnicity),
+            region: computeBreakdown(authors, (a) => a.nationalityOrRegion),
+            religion: computeBreakdown(authors, (a) => a.religiousAffiliationName),
+            originClass: computeBreakdown(authors, (a) => a.originClassName),
+            adultClass: computeBreakdown(authors, (a) => a.adultClassName),
+            ability: computeBreakdown(authors, (a) =>
+            a.isAbleBodied === true
+                    ? 'Able-Bodied'
+                    : a.isAbleBodied === false
+                        ? 'Disabled'
+                        : 'Unknown / Unspecified'
+            ),
+            lgbt: computeBreakdown(authors, (a) =>
+                a.isLGBT === true
+                    ? 'LGBTQ+'
+                    : a.isLGBT === false
+                        ? 'Non-LGBTQ+'
+                        : 'Unknown / Unspecified'
+            ),
+            century: computeBreakdown(authors, (a) => getBirthCentury(a.birthYear))
+        };
+    }, [result.authors]);
+
+    return (
+        <div className="audit-dashboard">
+            {/* Header */}
+            <div className="audit-header-card">
+                <div>
+                    <span className="audit-eyebrow">Audit Report</span>
+                    <h2 className="audit-filename">{result.fileName}</h2>
+                </div>
+
+                <button
+                    type="button"
+                    className="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2"
+                    onClick={onReset}
+                >
+                    <RotateCcw size={14} /> Audit Another Syllabus
+                </button>
+            </div>
+
+            {/* KPI Metrics */}
+            <div className="kpi-grid">
+                <div className="kpi-card">
+                    <div className="kpi-label">
+                        <Users size={16} color="#2563eb" /> Unique Authors
+                    </div>
+                    <div className="kpi-value">{result.totalUniqueAuthors}</div>
+                </div>
+
+                {/*<div className="kpi-card">*/}
+                {/*    <div className="kpi-label">*/}
+                {/*        <Database size={16} color="#059669" /> DB Cache Hits*/}
+                {/*    </div>*/}
+                {/*    <div className="kpi-value kpi-value--green">{result.cacheHits}</div>*/}
+                {/*</div>*/}
+
+                {/*<div className="kpi-card">*/}
+                {/*    <div className="kpi-label">*/}
+                {/*        <Sparkles size={16} color="#7c3aed" /> New Gemini AI Lookups*/}
+                {/*    </div>*/}
+                {/*    <div className="kpi-value kpi-value--purple">{result.aiLookups}</div>*/}
+                {/*</div>*/}
+            </div>
+
+            {/* Breakdown Charts */}
+            <div className="breakdown-grid">
+                <BreakdownCard title="Gender Representation" stats={breakdowns.gender} barColor="#2563eb" />
+                <BreakdownCard title="Race & Ethnicity" stats={breakdowns.race} barColor="#dc2626" />
+                <BreakdownCard title="Geographic Region / Nationality" stats={breakdowns.region} barColor="#c026d3" />
+                <BreakdownCard title="Religious Affiliation" stats={breakdowns.religion} barColor="#7c3aed" />
+                <BreakdownCard title="Origin Socioeconomic Class" stats={breakdowns.originClass} barColor="#059669" />
+                <BreakdownCard title="Adult Socioeconomic Class" stats={breakdowns.adultClass} barColor="#d97706" />
+                <BreakdownCard title="Disability / Ability Status" stats={breakdowns.ability} barColor="#0891b2" />
+                <BreakdownCard title="LGBTQ+" stats={breakdowns.lgbt} barColor="#db2777" />
+                <BreakdownCard title="Historical Era (Birth Century)" stats={breakdowns.century} barColor="#4f46e5" />
+            </div>
+
+            {/* Bootstrap Authors Table */}
+            <div className="authors-card">
+                <div className="authors-card-header">
+                    <h3 className="h6 mb-1 fw-bold">Extracted Authors ({result.authors.length})</h3>
+                    <p className="text-muted small mb-0">
+                        Spot an inaccuracy in data? Click <strong>Suggest Edit</strong> to submit a correction.
+                    </p>
+                </div>
+
+                <div className="table-responsive">
+                    <table className="table table-hover align-middle mb-0 table-striped">
+                        <thead className="table-light">
+                            <tr>
+                                <th>Author</th>
+                                <th>Gender</th>
+                                <th>Race / Ethnicity</th>
+                                <th>Region <Globe size={13} className="text-muted" /></th>
+                                <th>Religion</th>
+                                <th>Class (Origin to Adult)</th>
+                                <th>Source</th>
+                                <th className="text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {result.authors.map((author) => (
+                                <tr key={author.authorId}>
+                                    <td>
+                                        <div className="fw-semibold">{author.fullName}</div>
+                                        {author.birthYear && (
+                                            <small className="text-muted">
+                                                b. {author.birthYear}
+                                                {author.isLGBT ? ' • LGBTQ+' : ''}
+                                                {author.isAbleBodied === false ? ' • Disabled' : ''}
+                                            </small>
+                                        )}
+                                    </td>
+                                    <td>{author.gender}</td>
+                                    <td>{author.raceEthnicity}</td>
+                                    <td>
+                                        <span className="d-inline-flex align-items-center gap-1">
+                                             {author.nationalityOrRegion}
+                                        </span>
+                                    </td>
+                                    <td>{author.religiousAffiliationName}</td>
+                                    <td>
+                                        {author.originClassName === author.adultClassName ? (
+                                            <span>{author.adultClassName}</span>
+                                        ) : (
+                                            <span>
+                                                {author.originClassName} to <strong>{author.adultClassName}</strong>
+                                            </span>
+                                        )}
+                                    </td>
+                                    <td>
+                                        {author.isVerified ? (
+                                            <span className="badge rounded-pill text-bg-success d-inline-flex align-items-center gap-1">
+                                                <CheckCircle2 size={12} /> Verified
+                                            </span>
+                                        ) : (
+                                            <span className="badge rounded-pill text-bg-light border text-dark d-inline-flex align-items-center gap-1">
+                                                <Sparkles size={12} /> {author.dataSource}
+                                            </span>
+                                        )}
+                                    </td>
+                                    <td className="text-end">
+                                        <button
+                                            type="button"
+                                            className="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1"
+                                            onClick={() => onSelectAuthorForEdit(author)}
+                                        >
+                                            <Edit3 size={12} /> Suggest Edit
+                                        </button>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    );
+};

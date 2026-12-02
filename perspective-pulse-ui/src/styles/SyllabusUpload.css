@@ -1,0 +1,108 @@
+﻿.syllabus-upload-container {
+    max-width: 600px;
+    margin: 0 auto;
+    font-family: system-ui, sans-serif;
+}
+
+/* Drag & Drop Zone */
+.dropzone {
+    border: 2px dashed #cbd5e1;
+    border-radius: 12px;
+    padding: 40px 24px;
+    text-align: center;
+    background-color: #f8fafc;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.dropzone.is-dragging {
+    border-color: #2563eb;
+    background-color: #eff6ff;
+}
+
+.dropzone.is-loading {
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
+.hidden-file-input {
+    display: none;
+}
+
+.upload-icon {
+    color: #2563eb;
+    margin-bottom: 12px;
+}
+
+.dropzone-title {
+    margin: 0 0 8px;
+    font-size: 18px;
+    color: #0f172a;
+}
+
+.dropzone-subtitle {
+    margin: 0 0 16px;
+    font-size: 14px;
+    color: #64748b;
+}
+
+.dropzone-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #94a3b8;
+}
+
+/* Error Banner */
+.error-banner {
+    margin-top: 12px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background-color: #fef2f2;
+    color: #dc2626;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+}
+
+/* Sample Syllabus Section */
+.sample-section {
+    text-align: center;
+    margin-top: 20px;
+}
+
+.sample-prompt {
+    font-size: 13px;
+    color: #64748b;
+    display: block;
+    margin-bottom: 10px;
+}
+
+.sample-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background-color: #ffffff;
+    color: #0f172a;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.sample-button:hover:not(:disabled) {
+    background-color: #f1f5f9;
+}
+
+.sample-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.sparkles-icon {
+    color: #2563eb;
+}

@@ -8,11 +8,24 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <None Remove="perspective-pulse-ui\src\components\AuditDashboard.tsx" />
+    <None Remove="perspective-pulse-ui\src\components\SuggestedEditModal.tsx" />
+    <None Remove="perspective-pulse-ui\src\types\audit.ts" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Dapper" Version="2.1.100" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="9.0.23" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="5.2.2" />
+    <PackageReference Include="Node.js" Version="5.3.0" />
     <PackageReference Include="PdfPig" Version="0.1.16" />
     <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="8.1.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <TypeScriptCompile Include="perspective-pulse-ui\src\components\AuditDashboard.tsx" />
+    <TypeScriptCompile Include="perspective-pulse-ui\src\components\SuggestedEditModal.tsx" />
+    <TypeScriptCompile Include="perspective-pulse-ui\src\types\audit.ts" />
   </ItemGroup>
 
 </Project>
