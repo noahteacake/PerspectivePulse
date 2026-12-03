@@ -82,5 +82,22 @@ public class AuditController : ControllerBase
         await _authorRepo.InsertSuggestedEditAsync(request);
         return Ok(new { Message = "Correction flag submitted for review." });
     }
+
+    [HttpGet("suggested-edits")]
+    public async Task<IActionResult> GetPendingEdits()
+    {
+        var edits = await _authorRepo.GetPendingSuggestedEditsAsync();
+        return Ok(edits);
+    }
+
+    [HttpPost("suggested-edits/{editId:int}/review")]
+    public async Task<IActionResult> ReviewSuggestedEdit(int editId, [FromQuery] bool approve)
+    {
+        var updated = await _authorRepo.ReviewSuggestedEditAsync(editId, approve);
+        if (!updated)
+            return NotFound("Pending edit not found.");
+
+        return Ok(new { Message = approve ? "Edit approved and author record as reviewed." : "Edit rejected." });
+    }
 }
 

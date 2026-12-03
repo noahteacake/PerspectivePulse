@@ -9,5 +9,7 @@ namespace PerspectivePulse.Repositories
         Task InsertSuggestedEditAsync(SuggestedEditRequest edit);
         Task<IEnumerable<LookupOption>> GetReligiousAffiliationsAsync();
         Task<IEnumerable<LookupOption>> GetSocioeconomicClassesAsync();
+        Task<IEnumerable<PendingEditItem>> GetPendingSuggestedEditsAsync();
+        Task<bool> ReviewSuggestedEditAsync(int editId, bool approve);
     }
 }

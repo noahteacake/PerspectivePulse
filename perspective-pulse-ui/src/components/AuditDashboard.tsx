@@ -1,12 +1,13 @@
-﻿import React, { useMemo } from 'react';
+﻿import React, { useMemo, useState } from 'react';
 import {
     Users,
-    Database,
+    //Database,
     Sparkles,
     CheckCircle2,
     Edit3,
     RotateCcw,
     Globe,
+    Search,
 } from 'lucide-react';
 import type { AuditResponse, AuthorAuditItem, BreakdownStat } from '../types/audit';
 import '../styles/AuditDashboard.css';
@@ -35,6 +36,128 @@ function getBirthCentury(birthYear: number | null): string {
                         : 'th';
     return `${century}${suffix} Century`;
 }
+interface DemographicCluster {
+    key: string;
+    profileLabel: string;
+    authors: AuthorAuditItem[];
+    differingTraits: string[];
+}
+
+interface HomogeneousAlert {
+    category: string;
+    onlyValue: string;
+    missingExamples: string;
+}
+
+function findDemographicClusters(authors: AuthorAuditItem[]): DemographicCluster[] {
+    const groups = new Map<string, AuthorAuditItem[]>();
+
+    // Group strictly by Race + Gender so authors differing in Race or Gender are NEVER flagged as overlapping
+    for (const author of authors) {
+        const gender = author.gender || 'Unknown';
+        const race = author.raceEthnicity || 'Unknown';
+        const key = `${race}|${gender}`;
+
+        const list = groups.get(key) ?? [];
+        list.push(author);
+        groups.set(key, list);
+    }
+
+    const clusters: DemographicCluster[] = [];
+
+    for (const [key, group] of Array.from(groups.entries())) {
+        if (group.length < 2) continue;
+
+        const [race, gender] = key.split('|');
+        const differingTraits: string[] = [];
+
+        const distinctRegions = new Set(group.map((a) => a.nationalityOrRegion));
+        const distinctReligions = new Set(group.map((a) => a.religiousAffiliationName));
+        const distinctOriginClasses = new Set(group.map((a) => a.originClassName));
+        const distinctAdultClasses = new Set(group.map((a) => a.adultClassName));
+
+        if (distinctRegions.size > 1) differingTraits.push('Region');
+        if (distinctReligions.size > 1) differingTraits.push('Religion');
+        if (distinctOriginClasses.size > 1) differingTraits.push('Origin Class');
+        if (distinctAdultClasses.size > 1) differingTraits.push('Adult Class');
+
+        clusters.push({
+            key,
+            profileLabel: `${race} • ${gender}`,
+            authors: group,
+            differingTraits,
+        });
+    }
+
+    return clusters.sort((a, b) => b.authors.length - a.authors.length);
+}
+
+function findHomogeneousCategories(authors: AuthorAuditItem[]): HomogeneousAlert[] {
+    if (authors.length < 2) return [];
+
+    const checks: {
+        category: string;
+        values: string[];
+        missingHint: (onlyVal: string) => string;
+    }[] = [
+            {
+                category: 'Disability / Ability',
+                values: authors.map((a) =>
+                    a.isAbleBodied === true
+                        ? 'Able-Bodied'
+                        : a.isAbleBodied === false
+                            ? 'Disabled'
+                            : 'Unknown'
+                ),
+                missingHint: (val) =>
+                    val === 'Able-Bodied' ? '0% Disabled authors' : '0% Able-Bodied authors',
+            },
+            {
+                category: 'LGBTQ+ Identity',
+                values: authors.map((a) =>
+                    a.isLGBT === true ? 'LGBTQ+' : a.isLGBT === false ? 'Non-LGBTQ+' : 'Unknown'
+                ),
+                missingHint: (val) =>
+                    val === 'Non-LGBTQ+' ? '0% LGBTQ+ authors' : '0% Non-LGBTQ+ authors',
+            },
+            {
+                category: 'Gender',
+                values: authors.map((a) => a.gender || 'Unknown'),
+                missingHint: (val) => `100% ${val} — no other gender perspectives`,
+            },
+            {
+                category: 'Race & Ethnicity',
+                values: authors.map((a) => a.raceEthnicity || 'Unknown'),
+                missingHint: (val) => `100% ${val} — no racial/ethnic variance`,
+            },
+            {
+                category: 'Religious Affiliation',
+                values: authors.map((a) => a.religiousAffiliationName || 'Unknown'),
+                missingHint: (val) => `100% ${val} — no religious variance`,
+            },
+            {
+                category: 'Adult Socioeconomic Class',
+                values: authors.map((a) => a.adultClassName || 'Unknown'),
+                missingHint: (val) => `100% ${val} — no adult class variance`,
+            },
+        ];
+
+    const alerts: HomogeneousAlert[] = [];
+
+    for (const check of checks) {
+        const distinct = Array.from(new Set(check.values));
+        if (distinct.length === 1 && distinct[0] !== 'Unknown') {
+            alerts.push({
+                category: check.category,
+                onlyValue: distinct[0],
+                missingExamples: check.missingHint(distinct[0]),
+            });
+        }
+    }
+
+    return alerts;
+}
+
 function computeBreakdown(
     authors: AuthorAuditItem[],
     selector: (a: AuthorAuditItem) => string
@@ -85,6 +208,8 @@ const BreakdownCard: React.FC<{
     </div>
 );
 
+
+
 export const AuditDashboard: React.FC<AuditDashboardProps> = ({
     result,
     onReset,
@@ -116,6 +241,59 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
             century: computeBreakdown(authors, (a) => getBirthCentury(a.birthYear))
         };
     }, [result.authors]);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [onlyUnverified, setOnlyUnverified] = useState(false);
+
+    const filteredAuthors = useMemo(() => {
+        const query = searchQuery.trim().toLowerCase();
+
+        return (result.authors || []).filter((author) => {
+            if (onlyUnverified && author.isVerified) {
+                return false;
+            }
+
+            if (!query) return true;
+
+            const searchableFields = [
+                author.fullName,
+                author.gender,
+                author.raceEthnicity,
+                author.nationalityOrRegion,
+                author.religiousAffiliationName,
+                author.originClassName,
+                author.adultClassName,
+                author.birthYear?.toString() ?? '',
+            ];
+
+            return searchableFields.some((field) =>
+                field.toLowerCase().includes(query)
+            );
+        });
+    }, [result.authors, searchQuery, onlyUnverified]);
+    const { duplicateAuthors, demographicClusters, homogeneousAlerts } = useMemo(() => {
+        const authors = result.authors || [];
+
+        const seen = new Map<string, { name: string; count: number }>();
+        for (const a of authors) {
+            const norm = a.normalizedName || a.fullName.toLowerCase();
+            const existing = seen.get(norm);
+            if (existing) {
+                existing.count += 1;
+            } else {
+                seen.set(norm, { name: a.fullName, count: 1 });
+            }
+        }
+        const duplicates = Array.from(seen.values()).filter((item) => item.count > 1);
+        const clusters = findDemographicClusters(authors);
+        const blindSpots = findHomogeneousCategories(authors);
+
+        return {
+            duplicateAuthors: duplicates,
+            demographicClusters: clusters,
+            homogeneousAlerts: blindSpots,
+        };
+    }, [result.authors]);
+
 
     return (
         <div className="audit-dashboard">
@@ -143,7 +321,6 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
                     </div>
                     <div className="kpi-value">{result.totalUniqueAuthors}</div>
                 </div>
-
                 {/*<div className="kpi-card">*/}
                 {/*    <div className="kpi-label">*/}
                 {/*        <Database size={16} color="#059669" /> DB Cache Hits*/}
@@ -158,6 +335,96 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
                 {/*    <div className="kpi-value kpi-value--purple">{result.aiLookups}</div>*/}
                 {/*</div>*/}
             </div>
+        {/* Conditional Diversity Blind Spots, Duplicates & Similarity Insights */}
+        {(duplicateAuthors.length > 0 ||
+            demographicClusters.length > 0 ||
+            homogeneousAlerts.length > 0) && (
+                <div className="card border-warning-subtle bg-warning-subtle bg-opacity-25 mb-4">
+                    <div className="card-body py-3 px-4">
+                        {/* 1. Zero-Variance / Missing Demographics */}
+                        {homogeneousAlerts.length > 0 && (
+                            <div
+                                className={
+                                    duplicateAuthors.length > 0 || demographicClusters.length > 0
+                                        ? 'mb-3 pb-3 border-bottom'
+                                        : ''
+                                }
+                            >
+                                <h4 className="h6 fw-bold text-dark mb-1">
+                                    Missing Demographic Representation ({homogeneousAlerts.length} uniform{' '}
+                                    {homogeneousAlerts.length === 1 ? 'category' : 'categories'})
+                                </h4>
+                                <p className="small text-muted mb-2">
+                                    These group(s) have zero representation across the syllabus:
+                                </p>
+                                <div className="d-flex flex-wrap gap-2">
+                                    {homogeneousAlerts.map((alert) => (
+                                        <span
+                                            key={alert.category}
+                                            className="badge rounded-pill text-bg-danger bg-opacity-10 text-danger border border-danger-subtle px-3 py-2 fw-medium"
+                                        >
+                                            <strong>{alert.category}:</strong> {alert.missingExamples}
+                                        </span>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* 2. Repeated Authors */}
+                        {duplicateAuthors.length > 0 && (
+                            <div className={demographicClusters.length > 0 ? 'mb-3 pb-3 border-bottom' : ''}>
+                                <h4 className="h6 fw-bold text-dark mb-1">
+                                    Repeated Authors Detected ({duplicateAuthors.length})
+                                </h4>
+                                <div className="d-flex flex-wrap gap-2">
+                                    {duplicateAuthors.map((dup) => (
+                                        <span key={dup.name} className="badge text-bg-warning">
+                                            {dup.name} ({dup.count}x)
+                                        </span>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* 3. Same Race & Gender Clusters */}
+                        {demographicClusters.length > 0 && (
+                            <div>
+                                <h4 className="h6 fw-bold text-dark mb-1">
+                                    Overlapping Race & Gender Profiles ({demographicClusters.length})
+                                </h4>
+                                <p className="small text-muted mb-2">
+                                    Authors sharing the same race/ethnicity and gender (differing only in secondary traits):
+                                </p>
+                                <div className="d-flex flex-column gap-2">
+                                    {demographicClusters.map((cluster) => (
+                                        <div
+                                            key={cluster.key}
+                                            className="bg-white border rounded-3 px-3 py-2 d-flex flex-wrap justify-content-between align-items-center gap-2"
+                                        >
+                                            <div>
+                                                <span className="fw-semibold small text-dark">
+                                                    {cluster.profileLabel}
+                                                </span>
+                                                <span className="text-muted small ms-2">
+                                                    ({cluster.authors.map((a) => a.fullName).join(', ')})
+                                                </span>
+                                            </div>
+                                            <span className="badge rounded-pill text-bg-light border text-secondary">
+                                                {cluster.differingTraits.length > 0
+                                                    ? `Differs in: ${cluster.differingTraits.join(', ')}`
+                                                    : 'Identical across all tracked traits'}
+                                            </span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )}
+
+
+
 
             {/* Breakdown Charts */}
             <div className="breakdown-grid">
@@ -174,21 +441,72 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
 
             {/* Bootstrap Authors Table */}
             <div className="authors-card">
-                <div className="authors-card-header">
-                    <h3 className="h6 mb-1 fw-bold">Extracted Authors ({result.authors.length})</h3>
-                    <p className="text-muted small mb-0">
-                        Spot an inaccuracy in data? Click <strong>Suggest Edit</strong> to submit a correction.
-                    </p>
+                <div className="authors-card-header d-flex flex-wrap justify-content-between align-items-center gap-3">
+                    <div>
+                        <h3 className="h6 mb-1 fw-bold">
+                            Extracted Authors ({filteredAuthors.length}
+                            {filteredAuthors.length !== result.authors.length
+                                ? ` of ${result.authors.length}`
+                                : ''}
+                            )
+                        </h3>
+                        <p className="text-muted small mb-0">
+                            Spot an inaccuracy in the data? Click <strong>Suggest Edit</strong> to submit a correction.
+                        </p>
+                    </div>
+
+                    <div className="d-flex flex-wrap align-items-center gap-2">
+                        {/* Search Input */}
+                        <div className="input-group input-group-sm" style={{ width: '250px' }}>
+                            <span className="input-group-text bg-white">
+                                <Search size={14} className="text-muted" />
+                            </span>
+                            <input
+                                type="text"
+                                className="form-control"
+                                placeholder="Search name, region, religion..."
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                            />
+                            {searchQuery && (
+                                <button
+                                    type="button"
+                                    className="btn btn-outline-secondary"
+                                    onClick={() => setSearchQuery('')}
+                                    title="Clear search"
+                                >
+                                    Clear
+                                </button>
+                            )}
+                        </div>
+
+                        {/* Unverified Filter Toggle */}
+                        <div className="form-check form-switch mb-0 ms-1">
+                            <input
+                                className="form-check-input"
+                                type="checkbox"
+                                id="unverifiedOnlySwitch"
+                                checked={onlyUnverified}
+                                onChange={(e) => setOnlyUnverified(e.target.checked)}
+                            />
+                            <label
+                                className="form-check-label small text-muted"
+                                htmlFor="unverifiedOnlySwitch"
+                            >
+                                Unreviewed only
+                            </label>
+                        </div>
+                    </div>
                 </div>
 
-                <div className="table-responsive">
-                    <table className="table table-hover align-middle mb-0 table-striped">
+                <div className="table-responsive mb-5">
+                    <table className="table table-hover align-middle mb-0">
                         <thead className="table-light">
                             <tr>
                                 <th>Author</th>
                                 <th>Gender</th>
                                 <th>Race / Ethnicity</th>
-                                <th>Region <Globe size={13} className="text-muted" /></th>
+                                <th>Region</th>
                                 <th>Religion</th>
                                 <th>Class (Origin to Adult)</th>
                                 <th>Source</th>
@@ -196,61 +514,70 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
                             </tr>
                         </thead>
                         <tbody>
-                            {result.authors.map((author) => (
-                                <tr key={author.authorId}>
-                                    <td>
-                                        <div className="fw-semibold">{author.fullName}</div>
-                                        {author.birthYear && (
-                                            <small className="text-muted">
-                                                b. {author.birthYear}
-                                                {author.isLGBT ? ' • LGBTQ+' : ''}
-                                                {author.isAbleBodied === false ? ' • Disabled' : ''}
-                                            </small>
-                                        )}
-                                    </td>
-                                    <td>{author.gender}</td>
-                                    <td>{author.raceEthnicity}</td>
-                                    <td>
-                                        <span className="d-inline-flex align-items-center gap-1">
-                                             {author.nationalityOrRegion}
-                                        </span>
-                                    </td>
-                                    <td>{author.religiousAffiliationName}</td>
-                                    <td>
-                                        {author.originClassName === author.adultClassName ? (
-                                            <span>{author.adultClassName}</span>
-                                        ) : (
-                                            <span>
-                                                {author.originClassName} to <strong>{author.adultClassName}</strong>
-                                            </span>
-                                        )}
-                                    </td>
-                                    <td>
-                                        {author.isVerified ? (
-                                            <span className="badge rounded-pill text-bg-success d-inline-flex align-items-center gap-1">
-                                                <CheckCircle2 size={12} /> Verified
-                                            </span>
-                                        ) : (
-                                            <span className="badge rounded-pill text-bg-light border text-dark d-inline-flex align-items-center gap-1">
-                                                <Sparkles size={12} /> {author.dataSource}
-                                            </span>
-                                        )}
-                                    </td>
-                                    <td className="text-end">
-                                        <button
-                                            type="button"
-                                            className="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1"
-                                            onClick={() => onSelectAuthorForEdit(author)}
-                                        >
-                                            <Edit3 size={12} /> Suggest Edit
-                                        </button>
+                            {filteredAuthors.length === 0 ? (
+                                <tr>
+                                    <td colSpan={8} className="text-center text-muted py-4">
+                                        No authors match "{searchQuery}".
                                     </td>
                                 </tr>
-                            ))}
+                            ) : (
+                                filteredAuthors.map((author) => (
+                                    <tr key={author.authorId}>
+                                        <td>
+                                            <div className="fw-semibold">{author.fullName}</div>
+                                            {author.birthYear && (
+                                                <small className="text-muted">
+                                                    b. {author.birthYear}
+                                                    {author.isLGBT ? ' • LGBTQ+' : ''}
+                                                    {author.isAbleBodied === false ? ' • Disabled' : ''}
+                                                </small>
+                                            )}
+                                        </td>
+                                        <td>{author.gender}</td>
+                                        <td>{author.raceEthnicity}</td>
+                                        <td>
+                                            <span className="d-inline-flex align-items-center gap-1">
+                                                <Globe size={13} className="text-muted" /> {author.nationalityOrRegion}
+                                            </span>
+                                        </td>
+                                        <td>{author.religiousAffiliationName}</td>
+                                        <td>
+                                            {author.originClassName === author.adultClassName ? (
+                                                <span>{author.adultClassName}</span>
+                                            ) : (
+                                                <span>
+                                                    {author.originClassName} to <strong>{author.adultClassName}</strong>
+                                                </span>
+                                            )}
+                                        </td>
+                                        <td>
+                                            {author.isVerified ? (
+                                                <span className="badge rounded-pill text-bg-success d-inline-flex align-items-center gap-1">
+                                                    <CheckCircle2 size={12} /> Reviewed
+                                                </span>
+                                            ) : (
+                                                <span className="badge rounded-pill text-bg-light border text-dark d-inline-flex align-items-center gap-1">
+                                                    <Sparkles size={12} /> {author.dataSource}
+                                                </span>
+                                            )}
+                                        </td>
+                                        <td className="text-end">
+                                            <button
+                                                type="button"
+                                                className="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1"
+                                                onClick={() => onSelectAuthorForEdit(author)}
+                                            >
+                                                <Edit3 size={12} /> Suggest Edit
+                                            </button>
+                                        </td>
+                                    </tr>
+                                ))
+                            )}
                         </tbody>
                     </table>
                 </div>
             </div>
+
         </div>
     );
 };

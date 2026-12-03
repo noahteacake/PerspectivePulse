@@ -147,5 +147,74 @@ namespace PerspectivePulse.Repositories
             using var connection = new SqlConnection(_connectionString);
             return await connection.QueryAsync<LookupOption>(sql);
         }
+
+        public async Task<IEnumerable<PendingEditItem>> GetPendingSuggestedEditsAsync()
+        {
+            using var connection = new SqlConnection(_connectionString);
+            const string sql = @"
+        SELECT * FROM SuggestedEdits
+        WHERE StatusId = 1
+        ORDER BY SubmittedAt DESC;";
+            return await connection.QueryAsync<PendingEditItem>(sql);
+        }
+
+        public async Task<bool> ReviewSuggestedEditAsync(int editId, bool approve)
+        {
+            using var connection = new SqlConnection(_connectionString);
+            await connection.OpenAsync();
+            using var transaction = connection.BeginTransaction();
+
+            try
+            {
+                var edit = await connection.QuerySingleOrDefaultAsync<PendingEditItem>(
+                    "SELECT * FROM SuggestedEdits WHERE EditId = @EditId AND StatusId = 1;",
+                    new { EditId = editId },
+                    transaction);
+
+                if (edit == null) return false;
+
+                if (approve)
+                {
+                    const string updateAuthorSql = @"
+                UPDATE Authors
+                SET Gender = COALESCE(@SuggestedGender, Gender),
+                    RaceEthnicity = COALESCE(@SuggestedRaceEthnicity, RaceEthnicity),
+                    NationalityOrRegion = COALESCE(@SuggestedNationalityOrRegion, NationalityOrRegion),
+                    BirthYear = COALESCE(@SuggestedBirthYear, BirthYear),
+                    IsAbleBodied = COALESCE(@SuggestedIsAbleBodied, IsAbleBodied),
+                    IsLGBT = COALESCE(@SuggestedIsLGBT, IsLGBT),
+                    ReligiousAffiliationId = COALESCE(@SuggestedReligiousAffiliationId, ReligiousAffiliationId),
+                    OriginClassId = COALESCE(@SuggestedOriginClassId, OriginClassId),
+                    AdultClassId = COALESCE(@SuggestedAdultClassId, AdultClassId),
+                    IsVerified = 1,
+                    DataSource = 'Community_Verified',
+                    ModifiedDate = GETUTCDATE(),
+                    ModifiedNotes = COALESCE(@Notes, ModifiedNotes)
+                WHERE NormalizedName = LOWER(LTRIM(RTRIM(@AuthorName)))
+                   OR FullName = @AuthorName;";
+
+                    await connection.ExecuteAsync(updateAuthorSql, edit, transaction);
+                }
+
+                const string updateEditSql = @"
+            UPDATE SuggestedEdits
+            SET StatusId = @NewStatusId
+            WHERE EditId = @EditId;";
+
+                await connection.ExecuteAsync(
+                    updateEditSql,
+                    new { NewStatusId = approve ? 2 : 3, EditId = editId },
+                    transaction);
+
+                transaction.Commit();
+                return true;
+            }
+            catch
+            {
+                transaction.Rollback();
+                throw;
+            }
+        }
+
     }
 }
