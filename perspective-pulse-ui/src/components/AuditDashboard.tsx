@@ -1,6 +1,7 @@
 ﻿import React, { useMemo, useState } from 'react';
 import {
     Users,
+    Info,
     //Database,
     Sparkles,
     CheckCircle2,
@@ -78,7 +79,7 @@ function findDemographicClusters(authors: AuthorAuditItem[]): DemographicCluster
 
         if (distinctRegions.size > 1) differingTraits.push('Region');
         if (distinctReligions.size > 1) differingTraits.push('Religion');
-        if (distinctOriginClasses.size > 1) differingTraits.push('Origin Class');
+        if (distinctOriginClasses.size > 1) differingTraits.push('Birth Class');
         if (distinctAdultClasses.size > 1) differingTraits.push('Adult Class');
 
         clusters.push({
@@ -95,7 +96,10 @@ function findDemographicClusters(authors: AuthorAuditItem[]): DemographicCluster
 function findHomogeneousCategories(authors: AuthorAuditItem[]): HomogeneousAlert[] {
     if (authors.length < 2) return [];
 
-    const checks: {
+    const alerts: HomogeneousAlert[] = [];
+
+    // 1. Standard 100% single-category checks (Ability, LGBTQ+, Gender, Race)
+    const strictChecks: {
         category: string;
         values: string[];
         missingHint: (onlyVal: string) => string;
@@ -130,21 +134,9 @@ function findHomogeneousCategories(authors: AuthorAuditItem[]): HomogeneousAlert
                 values: authors.map((a) => a.raceEthnicity || 'Unknown'),
                 missingHint: (val) => `100% ${val} — no racial/ethnic variance`,
             },
-            {
-                category: 'Religious Affiliation',
-                values: authors.map((a) => a.religiousAffiliationName || 'Unknown'),
-                missingHint: (val) => `100% ${val} — no religious variance`,
-            },
-            {
-                category: 'Adult Socioeconomic Class',
-                values: authors.map((a) => a.adultClassName || 'Unknown'),
-                missingHint: (val) => `100% ${val} — no adult class variance`,
-            },
         ];
 
-    const alerts: HomogeneousAlert[] = [];
-
-    for (const check of checks) {
+    for (const check of strictChecks) {
         const distinct = Array.from(new Set(check.values));
         if (distinct.length === 1 && distinct[0] !== 'Unknown') {
             alerts.push({
@@ -155,8 +147,65 @@ function findHomogeneousCategories(authors: AuthorAuditItem[]): HomogeneousAlert
         }
     }
 
+    // 2. Adult Socioeconomic Class: Flag if Working Class / Low-Income is 0% (catches Middle + Upper only)
+    const knownAdultClasses = authors
+        .map((a) => a.adultClassName)
+        .filter((c): c is string => Boolean(c) && !c.toLowerCase().includes('unknown'));
+
+    if (knownAdultClasses.length >= 2) {
+        const hasWorkingOrLow = knownAdultClasses.some((c) =>
+            /working|low|poverty/i.test(c)
+        );
+        const distinctClasses = Array.from(new Set(knownAdultClasses));
+
+        if (!hasWorkingOrLow) {
+            alerts.push({
+                category: 'Adult Socioeconomic Class',
+                onlyValue: distinctClasses.join(' & '),
+                missingExamples: '0% Working-Class or Low-Income authors represented',
+            });
+        }
+    }
+
+    // 3. Religious Affiliation: Evaluate among authors with publicly documented affiliations
+    const knownReligions = authors
+        .map((a) => a.religiousAffiliationName)
+        .filter(
+            (r): r is string =>
+                Boolean(r) && !/unknown|unspecified|none|agnostic|atheist|secular/i.test(r)
+        );
+
+    if (knownReligions.length >= 4) {
+        const distinctReligions = Array.from(new Set(knownReligions));
+        if (distinctReligions.length === 1) {
+            alerts.push({
+                category: 'Religious Affiliation',
+                onlyValue: `${distinctReligions[0]} (documented)`,
+                missingExamples: `Among authors with documented religious affiliations, 100% are ${distinctReligions[0]}`,
+            });
+        }
+    }
+
+    // 4. Nationality / Geographic Region: Flag concentration only when sample size >= 8
+    if (authors.length >= 8) {
+        const knownRegions = authors
+            .map((a) => a.nationalityOrRegion)
+            .filter((reg): reg is string => Boolean(reg) && !reg.toLowerCase().includes('unknown'));
+
+        const distinctRegions = Array.from(new Set(knownRegions));
+        if (distinctRegions.length > 0 && distinctRegions.length <= 2) {
+            alerts.push({
+                category: 'Nationality / Region',
+                onlyValue: distinctRegions.join(' & '),
+                missingExamples: `100% of authors come from ${distinctRegions.length} ${distinctRegions.length === 1 ? 'region' : 'regions'
+                    } (${distinctRegions.join(', ')})`,
+            });
+        }
+    }
+
     return alerts;
 }
+
 
 function computeBreakdown(
     authors: AuthorAuditItem[],
@@ -179,34 +228,134 @@ function computeBreakdown(
         }))
         .sort((a, b) => b.count - a.count);
 }
+const EXPECTED_CATEGORIES: Record<string, string[]> = {
+    gender: ['Male', 'Female', 'Non-Binary'],
+    race: [
+        'White',
+        'Black / African American',
+        'Hispanic / Latino',
+        'Asian',
+        'Indigenous',
+        'Middle Eastern / North African',
+    ],
+    adultClass: [
+        'Working Class / Low Income',
+        'Middle Class',
+        'Upper Class / Wealthy',
+    ],
+    originClass: [
+        'Working Class / Low Income',
+        'Middle Class',
+        'Upper Class / Wealthy',
+    ],
+    religion: [ 'Christianity', 'Judaism', 'Islam',  'Hinduism',  'Buddhism', 'Sikhism', 'Indigenous / Traditional',
+        'None / Secular / Atheist / Agnostic',
+    ],
+    ability: ['Able-Bodied', 'Disabled'],
+    lgbt: ['Non-LGBTQ+', 'LGBTQ+'],
+};
+
+function getMissingTooltipText(
+    categoryKey: string,
+    stats: BreakdownStat[],
+    totalAuthors: number
+): string | null {
+    const presentLabels = stats.map((s) => s.label.toLowerCase());
+
+    if (categoryKey === 'region') {
+        const knownRegions = stats.filter((s) => !s.label.toLowerCase().includes('unknown'));
+        if (totalAuthors >= 8 && knownRegions.length > 0 && knownRegions.length <= 2) {
+            return `Geographic concentration: All ${totalAuthors} authors represent only ${knownRegions.length} ${knownRegions.length === 1 ? 'country/region' : 'countries/regions'
+                } (${knownRegions.map((r) => r.label).join(', ')}).`;
+        }
+        return null;
+    }
+
+    const expected = EXPECTED_CATEGORIES[categoryKey];
+    if (!expected) return null;
+
+    const missing = expected.filter(
+        (exp) => !presentLabels.some((present) => present.includes(exp.split(' ')[0].toLowerCase()))
+    );
+
+    if (missing.length === 0) return null;
+    return `Not represented in this syllabus: ${missing.join(', ')}.`;
+}
+const InfoTooltip: React.FC<{ text: string }> = ({ text }) => {
+    const [visible, setVisible] = useState(false);
+
+    return (
+        <span
+            className="position-relative d-inline-flex align-items-center ms-2"
+            onMouseEnter={() => setVisible(true)}
+            onMouseLeave={() => setVisible(false)}
+        >
+            <button
+                type="button"
+                className="btn btn-link p-0 text-muted d-inline-flex align-items-center border-0"
+                onClick={() => setVisible((prev) => !prev)}
+                onBlur={() => setVisible(false)}
+                aria-label="Representation details"
+            >
+                <Info size={15} />
+            </button>
+
+            {visible && (
+                <div
+                    role="tooltip"
+                    className="position-absolute bottom-100 start-50 translate-middle-x mb-2 p-2 rounded bg-dark text-white small shadow-sm"
+                    style={{ width: '240px', zIndex: 1050, fontSize: '0.78rem', lineHeight: '1.35' }}
+                >
+                    {text}
+                </div>
+            )}
+        </span>
+    );
+};
 
 const BreakdownCard: React.FC<{
     title: string;
+    subtitle?: string;
+    tooltipText?: string | null;
     stats: BreakdownStat[];
     barColor: string;
-}> = ({ title, stats, barColor }) => (
-    <div className="breakdown-card">
-        <h3 className="breakdown-title">{title}</h3>
-        <div className="breakdown-list">
-            {stats.map((stat) => (
-                <div key={stat.label}>
-                    <div className="breakdown-row-header">
-                        <span className="fw-medium">{stat.label}</span>
-                        <span className="text-muted">
-                            {stat.count} ({stat.percentage}%)
-                        </span>
+}> = ({ title, subtitle, tooltipText, stats, barColor }) => (
+    <div className="card border rounded-3 shadow-sm">
+        <div className="card-body p-3 px-4">
+            <div className="mb-3">
+                <h3 className="h6 fw-semibold text-dark d-flex align-items-center mb-0">
+                    {title}
+                    {tooltipText && <InfoTooltip text={tooltipText} />}
+                </h3>
+                {subtitle && (
+                    <p className="text-muted small mb-0 mt-1" style={{ fontSize: '0.78rem' }}>
+                        {subtitle}
+                    </p>
+                )}
+            </div>
+            <div className="d-flex flex-column gap-3">
+                {stats.map((stat) => (
+                    <div key={stat.label}>
+                        <div className="d-flex justify-content-between small mb-1 text-secondary">
+                            <span className="fw-medium text-dark">{stat.label}</span>
+                            <span className="text-muted">
+                                {stat.count} ({stat.percentage}%)
+                            </span>
+                        </div>
+                        <div className="progress breakdown-progress bg-light rounded-pill">
+                            <div
+                                className="progress-bar rounded-pill"
+                                role="progressbar"
+                                style={{ width: `${stat.percentage}%`, backgroundColor: barColor }}
+                            />
+                        </div>
                     </div>
-                    <div className="breakdown-bar-track">
-                        <div
-                            className="breakdown-bar-fill"
-                            style={{ width: `${stat.percentage}%`, backgroundColor: barColor }}
-                        />
-                    </div>
-                </div>
-            ))}
+                ))}
+            </div>
         </div>
     </div>
 );
+
 
 
 
@@ -298,10 +447,10 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
     return (
         <div className="audit-dashboard">
             {/* Header */}
-            <div className="audit-header-card">
+            <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 p-3 px-4 bg-white border rounded-3">
                 <div>
-                    <span className="audit-eyebrow">Audit Report</span>
-                    <h2 className="audit-filename">{result.fileName}</h2>
+                    <span className="audit-eyebrow fw-semibold text-primary text-uppercase">Audit Report</span>
+                    <h2 className="h5 fw-bold text-dark mt-1 mb-0">{result.fileName}</h2>
                 </div>
 
                 <button
@@ -309,17 +458,18 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
                     className="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2"
                     onClick={onReset}
                 >
-                    <RotateCcw size={14} /> Audit Another Syllabus
+                    <RotateCcw size={14} /> Review Another Syllabus
                 </button>
             </div>
 
             {/* KPI Metrics */}
-            <div className="kpi-grid">
-                <div className="kpi-card">
-                    <div className="kpi-label">
-                        <Users size={16} color="#2563eb" /> Unique Authors
+            <div className="mb-3">
+                <div className="d-inline-flex align-items-center gap-3 bg-white border rounded-3 px-4 py-3">
+                    <div className="d-flex align-items-center gap-2 text-muted small">
+                        <Users size={16} className="text-primary" />
+                        <span className="fw-semibold text-dark">Unique Authors Analyzed:</span>
                     </div>
-                    <div className="kpi-value">{result.totalUniqueAuthors}</div>
+                    <div className="fs-4 fw-bold text-primary">{result.totalUniqueAuthors}</div>
                 </div>
                 {/*<div className="kpi-card">*/}
                 {/*    <div className="kpi-label">*/}
@@ -428,20 +578,65 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
 
             {/* Breakdown Charts */}
             <div className="breakdown-grid">
-                <BreakdownCard title="Gender Representation" stats={breakdowns.gender} barColor="#2563eb" />
-                <BreakdownCard title="Race & Ethnicity" stats={breakdowns.race} barColor="#dc2626" />
-                <BreakdownCard title="Geographic Region / Nationality" stats={breakdowns.region} barColor="#c026d3" />
-                <BreakdownCard title="Religious Affiliation" stats={breakdowns.religion} barColor="#7c3aed" />
-                <BreakdownCard title="Origin Socioeconomic Class" stats={breakdowns.originClass} barColor="#059669" />
-                <BreakdownCard title="Adult Socioeconomic Class" stats={breakdowns.adultClass} barColor="#d97706" />
-                <BreakdownCard title="Disability / Ability Status" stats={breakdowns.ability} barColor="#0891b2" />
-                <BreakdownCard title="LGBTQ+" stats={breakdowns.lgbt} barColor="#db2777" />
-                <BreakdownCard title="Historical Era (Birth Century)" stats={breakdowns.century} barColor="#4f46e5" />
+                <BreakdownCard
+                    title="Gender Representation"
+                    tooltipText={getMissingTooltipText('gender', breakdowns.gender, result.authors.length)}
+                    stats={breakdowns.gender}
+                    barColor="#2563eb"
+                />
+                <BreakdownCard
+                    title="Race & Ethnicity"
+                    tooltipText={getMissingTooltipText('race', breakdowns.race, result.authors.length)}
+                    stats={breakdowns.race}
+                    barColor="#dc2626"
+                />
+                <BreakdownCard
+                    title="Geographic Region / Nationality"
+                    tooltipText={getMissingTooltipText('region', breakdowns.region, result.authors.length)}
+                    stats={breakdowns.region}
+                    barColor="#c026d3"
+                />
+                <BreakdownCard
+                    title="Religious Affiliation"
+                    tooltipText={getMissingTooltipText('religion', breakdowns.religion, result.authors.length)}
+                    stats={breakdowns.religion}
+                    barColor="#7c3aed"
+                />
+                <BreakdownCard
+                    title="Socioeconomic Class at Birth"
+                    tooltipText={getMissingTooltipText('originClass', breakdowns.originClass, result.authors.length)}
+                    stats={breakdowns.originClass}
+                    barColor="#059669"
+                />
+                <BreakdownCard
+                    title="Adult Socioeconomic Class"
+                    tooltipText={getMissingTooltipText('adultClass', breakdowns.adultClass, result.authors.length)}
+                    stats={breakdowns.adultClass}
+                    barColor="#d97706"
+                />
+                <BreakdownCard
+                    title="Disability / Ability Status"
+                    tooltipText={getMissingTooltipText('ability', breakdowns.ability, result.authors.length)}
+                    stats={breakdowns.ability}
+                    barColor="#0891b2"
+                />
+                <BreakdownCard
+                    title="LGBTQ+"
+                    tooltipText={getMissingTooltipText('lgbt', breakdowns.lgbt, result.authors.length)}
+                    stats={breakdowns.lgbt}
+                    barColor="#db2777"
+                />
+                <BreakdownCard
+                    title="Historical Era (Birth Century)"
+                    subtitle="Reflects author birth century to show the balance between historical canon and contemporary voices."
+                    stats={breakdowns.century}
+                    barColor="#4f46e5"
+                />
             </div>
 
             {/* Bootstrap Authors Table */}
-            <div className="authors-card">
-                <div className="authors-card-header d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div className="card border rounded-3 overflow-hidden mt-4">
+                <div className="card-header bg-white border-bottom p-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
                     <div>
                         <h3 className="h6 mb-1 fw-bold">
                             Extracted Authors ({filteredAuthors.length}
@@ -506,9 +701,9 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
                                 <th>Author</th>
                                 <th>Gender</th>
                                 <th>Race / Ethnicity</th>
-                                <th>Region</th>
+                                <th><Globe size={13} className="text-muted" /> Region</th>
                                 <th>Religion</th>
-                                <th>Class (Origin to Adult)</th>
+                                <th>Class (Birth to Adult)</th>
                                 <th>Source</th>
                                 <th className="text-end">Action</th>
                             </tr>
@@ -537,7 +732,7 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
                                         <td>{author.raceEthnicity}</td>
                                         <td>
                                             <span className="d-inline-flex align-items-center gap-1">
-                                                <Globe size={13} className="text-muted" /> {author.nationalityOrRegion}
+                                                {author.nationalityOrRegion}
                                             </span>
                                         </td>
                                         <td>{author.religiousAffiliationName}</td>

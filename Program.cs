@@ -1,8 +1,14 @@
+using Microsoft.AspNetCore.Http.Features;
 using PerspectivePulse.Repositories;
 using PerspectivePulse.Services;
 using Swashbuckle.AspNetCore.SwaggerUI;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.Configure<FormOptions>(options =>
+{
+    options.MultipartBodyLengthLimit = UploadValidationService.MaxFileSize;
+});
 
 // 1. Add CORS policy for Vite dev server
 builder.Services.AddCors(options =>
@@ -23,7 +29,10 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddScoped<IAuthorRepository, AuthorRepository>();
 builder.Services.AddScoped<ITextExtractorService, TextExtractorService>();
 builder.Services.AddScoped<ITextScrubberService, TextScrubberService>();
-builder.Services.AddHttpClient<IGeminiService, GeminiService>();
+builder.Services.AddHttpClient<IGeminiService, GeminiService>(client =>
+{
+    client.Timeout = TimeSpan.FromMinutes(8);
+});
 builder.Services.AddScoped<IAuditService, AuditService>();
 
 var app = builder.Build();
@@ -42,8 +51,6 @@ else
     app.UseHttpsRedirection();
 }
 app.UseCors("AllowFrontend");
-
-//app.UseHttpsRedirection();
 
 app.UseAuthorization();
 app.MapControllers();

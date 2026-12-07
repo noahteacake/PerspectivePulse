@@ -1,75 +1,104 @@
-# React + TypeScript + Vite
+# PerspectivePulse
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**PerspectivePulse** is a full-stack web application that reviews academic course syllabi for demographic, socioeconomic, religious, and historical representation. Educators and curriculum designers can upload a `.pdf` or `.txt` syllabus (or test with a one-click sample) to extract unique authors, view representation breakdowns across nine dimensions, spot diversity blind spots, and submit or moderate metadata corrections.
 
-Currently, two official plugins are available:
+---
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Key Features
 
-## React Compiler
+- **Syllabus Text Extraction & Cleaning**: Parses `.pdf` (via `PdfPig`) and `.txt` syllabi, scrubs noise/boilerplate, normalizes author names, and filters out translators so analytics reflect primary authors.
+- **Database-First Caching with AI Fallback**: Checks SQL Server (`PerspectivePulseDb`) first for existing author records. Only uncached authors trigger a Gemini API lookup (`gemini-3.8-flash` with automatic fallback to `gemini-3.5-flash-lite`), dramatically cutting latency and API costs on subsequent reviews.
+- **Nine-Dimension Representation Dashboard**:
+  - Gender Representation
+  - Race & Ethnicity
+  - Geographic Region / Nationality
+  - Historical Era (Birth Century)
+  - Religious Affiliation
+  - Origin Socioeconomic Class & Adult Socioeconomic Class
+  - Disability / Ability Status & LGBTQ+ Identity
+- **Automated Diversity & Overlap Insights**:
+  - **Missing Representation Alerts**: Flags any charted dimension with 0% variance (e.g., 100% able-bodied or 100% non-LGBTQ+ authors).
+  - **Demographic Overlap Clusters**: Highlights when multiple authors share the same race/ethnicity and gender while differing only in secondary traits (such as region, religion, or socioeconomic class).
+  - **Repeated Author Detection**: Surfaces duplicate author appearances within a syllabus.
+- **Interactive Author Directory**: Searchable and filterable table distinguishing **AI Estimates** from **Human-Reviewed** records.
+- **Human-in-the-Loop Moderation Workflow**:
+  - **Suggest an Edit Modal**: Side-by-side comparison locking current database values on the left while allowing users to submit proposed corrections and citations on the right.
+  - **Author Review Queue**: Admin moderation view to inspect pending suggestions (resolving foreign-key IDs to human-readable lookup names) and approve or reject updates into the `Authors` table.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+---
 
-## Expanding the ESLint configuration
+## Tech Stack
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+### Backend
+- **Framework**: ASP.NET Core Web API (.NET 9.0, C#)
+- **Data Access**: Dapper (micro-ORM with parameterized SQL and explicit transactions)
+- **Database**: SQL Server LocalDB (`PerspectivePulseDb`)
+- **PDF Parsing**: PdfPig
+- **AI Integration**: Google Gemini API (`gemini-3.8-flash` + `gemini-3.5-flash-lite` fallback)
+- **API Documentation**: Microsoft.AspNetCore.OpenApi + Swashbuckle Swagger UI
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+### Frontend
+- **Framework**: React 19 + TypeScript + Vite
+- **Styling & Icons**: Bootstrap 5 + Custom Modular CSS + `lucide-react`
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+---
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Architecture & Design Decisions
 
-```
+### 1. Layered Architecture & Dependency Injection
+`AuditController` acts strictly as a thin HTTP orchestrator, receiving requests and delegating business logic via constructor-injected interfaces (`ITextExtractorService`, `IAuditService`, `IAuthorRepository`). Data transfer objects (DTOs) such as `SuggestedEditRequest` remain decoupled from service dependencies, while all SQL queries and transactions are encapsulated inside `AuthorRepository` using Dapper.
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+### 2. Normalized Relational Schema (`PerspectivePulseDb`)
+Lookup tables (`ReligiousAffiliations`, `SocioeconomicClasses`, and `StatusOptions`) enforce referential integrity across `Authors` and `SuggestedEdits`:
+- **`Authors`**: Stores normalized author names, demographic attributes, `DataSource` (`AI_Gemini` vs. `Community_Verified`), `IsVerified` review status, and review timestamps (`CreatedAt`, `ModifiedDate`).
+- **`SuggestedEdits`**: Captures nullable proposed field overrides alongside citation notes and a `StatusId` foreign key (`1 = Pending`, `2 = Approved`, `3 = Rejected`). Approving an edit executes a transactional `COALESCE` merge into `Authors` so only modified fields overwrite existing data.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+---
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Getting Started
 
-```
+### Prerequisites
+- [.NET 9.0 SDK](https://microsoft.com)
+- SQL Server LocalDB (included with Visual Studio)
+- [Node.js](https://nodejs.org) (v18+)
+- A Google Gemini API key
+
+### 1. Database Setup
+1. Open SQL Server Management Studio (SSMS) or Visual Studio SQL Server Object Explorer and connect to `(localdb)\MSSQLLocalDB`.
+2. Create the `PerspectivePulseDb` database and run your schema scripts to create and seed `ReligiousAffiliations`, `SocioeconomicClasses`, `StatusOptions`, `Authors`, and `SuggestedEdits`.
+
+### 2. Backend Setup (ASP.NET Core API)
+1. Navigate to the backend project folder.
+2. Configure your connection string and Gemini API key in `appsettings.Development.json` or User Secrets:
+   ```json
+   {
+     "ConnectionStrings": {
+       "DefaultConnection": "Server=(localdb)\\MSSQLLocalDB;Database=PerspectivePulseDb;Trusted_Connection=True;"
+     },
+     "Gemini": {
+       "ApiKey": "YOUR_GEMINI_API_KEY"
+     }
+   }
+   ```
+3. Run the API (listens on `http://localhost:5184` with CORS enabled for `http://localhost:5173`):
+   ```bash
+   dotnet run
+   ```
+   Swagger UI is available at `http://localhost:5184/swagger`.
+
+### 3. Frontend Setup (React + Vite)
+1. Navigate to the `perspective-pulse-ui` directory:
+   ```bash
+   cd perspective-pulse-ui
+   npm install
+   npm run dev
+   ```
+2. Open `http://localhost:5173` in your browser and click **"Try with Sample Philosophy Syllabus"** to run an instant review.
+
+---
+
+## Future Enhancements (v2 Roadmap)
+- **Add Malware before call to PDFPig**
+- **Comparable Reading Recommendations**: Extract `(Author, WorkTitle, Format)` pairs and course/grade level (`High School`, `Undergraduate`, `Graduate`) to suggest comparable works matching the same themes, literary era, and reading level from underrepresented demographics flagged by the review.
+- **Exportable Review Reports**: Generate downloadable PDF/CSV summaries for curriculum committee reviews.
+- **Role-Based Authentication**: Protect the Author Review Queue tab with JWT/OAuth moderator roles.

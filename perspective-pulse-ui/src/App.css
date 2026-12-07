@@ -1,3 +1,11 @@
+.border-dashed {
+    border-style: dashed !important;
+}
+
+.cursor-pointer {
+    cursor: pointer;
+}
+
 .app-container {
     padding: 40px 20px;
 }

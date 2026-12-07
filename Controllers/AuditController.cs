@@ -54,10 +54,20 @@ public class AuditController : ControllerBase
     }
 
     [HttpPost("analyze")]
+    [RequestSizeLimit(10 * 1024 * 1024)]
     public async Task<IActionResult> AnalyzeSyllabus(IFormFile file)
     {
-        if (file == null || file.Length == 0)
+        if (file == null|| file.Length == 0)
+        {
             return BadRequest("No file uploaded.");
+        }
+
+        var validationError = await UploadValidationService.ValidateAsync(file);
+
+        if (validationError is not null)
+        {
+            return BadRequest(validationError);
+        }
 
         try
         {
@@ -67,6 +77,10 @@ public class AuditController : ControllerBase
         catch (NotSupportedException ex)
         {
             return BadRequest(ex.Message);
+        }
+        catch (InvalidDataException)
+        {
+            return BadRequest("The uploaded PDF could not be safely processed.");
         }
         catch (HttpRequestException ex)
         {

@@ -50,20 +50,20 @@ export function App() {
                     Perspective Pulse
                 </h1>
                 <p className="app-subtitle">
-                    Demographic & ideological representation audit for academic syllabi
+                    Demographic & ideological representation review for academic syllabi
                 </p>
                 <div className="btn-group btn-group-sm mt-3" role="group">
                     <button
                         type="button"
                         className={`btn ${activeTab === 'audit' ? 'btn-primary' : 'btn-outline-primary'}`}
                         onClick={() => setActiveTab('audit')}>
-                        Syllabus Audit
+                        Syllabus Review
                     </button>
                     <button
                         type="button"
                         className={`btn ${activeTab === 'review' ? 'btn-primary' : 'btn-outline-primary'}`}
                         onClick={() => setActiveTab('review')} >
-                        Review Queue
+                        Author Review Queue
                     </button>
                 </div>
             </header>

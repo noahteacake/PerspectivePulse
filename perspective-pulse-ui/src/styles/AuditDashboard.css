@@ -3,128 +3,21 @@
     margin: 0 auto;
 }
 
-.audit-header-card {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 16px;
-    margin-bottom: 24px;
-    padding: 16px 20px;
-    background-color: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-}
-
 .audit-eyebrow {
     font-size: 12px;
-    font-weight: 600;
-    color: #2563eb;
-    text-transform: uppercase;
     letter-spacing: 0.04em;
-}
-
-.audit-filename {
-    margin: 2px 0 0;
-    font-size: 20px;
-    color: #0f172a;
-}
-
-.kpi-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 16px;
-    margin-bottom: 28px;
-}
-
-.kpi-card {
-    background-color: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    padding: 18px;
-}
-
-.kpi-label {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: #64748b;
-    font-size: 13px;
-}
-
-.kpi-value {
-    font-size: 28px;
-    font-weight: 700;
-    color: #0f172a;
-    margin-top: 6px;
-}
-
-.kpi-value--green {
-    color: #059669;
-}
-
-.kpi-value--purple {
-    color: #7c3aed;
 }
 
 .breakdown-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
     gap: 16px;
-    margin-bottom: 32px;
 }
 
-.breakdown-card {
-    background-color: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    padding: 20px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-}
-
-.breakdown-title {
-    margin: 0 0 16px;
-    font-size: 15px;
-    font-weight: 600;
-    color: #0f172a;
-}
-
-.breakdown-list {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
-.breakdown-row-header {
-    display: flex;
-    justify-content: space-between;
-    font-size: 13px;
-    margin-bottom: 4px;
-    color: #334155;
-}
-
-.breakdown-bar-track {
+.breakdown-progress {
     height: 8px;
-    width: 100%;
-    background-color: #f1f5f9;
-    border-radius: 999px;
-    overflow: hidden;
 }
 
-.breakdown-bar-fill {
-    height: 100%;
-    border-radius: 999px;
-    transition: width 0.4s ease;
-}
-
-.authors-card {
-    background-color: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    overflow: hidden;
-}
-
-.authors-card-header {
-    padding: 18px 20px;
-    border-bottom: 1px solid #e2e8f0;
+.author-search-group {
+    width: 250px;
 }

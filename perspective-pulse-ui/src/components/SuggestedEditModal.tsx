@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { Lock, Send, X } from 'lucide-react';
 import type {
     AuthorAuditItem,
@@ -259,7 +259,7 @@ export const SuggestEditModal: React.FC<SuggestEditModalProps> = ({
                                 {/* Origin Class */}
                                 <div className="row g-3 align-items-center mb-2">
                                     <div className="col-md-5">
-                                        <label className="form-label small text-muted mb-1">Origin Class</label>
+                                        <label className="form-label small text-muted mb-1">Socioeconomic Class at Birth</label>
                                         <input
                                             type="text"
                                             className="form-control form-control-sm bg-light"
@@ -267,7 +267,7 @@ export const SuggestEditModal: React.FC<SuggestEditModalProps> = ({
                                             disabled  />
                                     </div>
                                     <div className="col-md-7">
-                                        <label className="form-label small mb-1">New Origin Class</label>
+                                            <label className="form-label small mb-1">New Socioeconomic Class at Birth</label>
                                         <select
                                             className="form-select form-select-sm"
                                             value={originClassId}

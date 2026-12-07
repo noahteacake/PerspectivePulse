@@ -189,7 +189,7 @@ export const AdminReviewQueue: React.FC<AdminReviewQueueProps> = ({ apiBaseUrl }
                                     )}
                                     {edit.suggestedOriginClassId && (
                                         <span className="badge text-bg-light border text-dark">
-                                            Origin Class: <strong>{getClassName(edit.suggestedOriginClassId)}</strong>
+                                            Birth Class: <strong>{getClassName(edit.suggestedOriginClassId)}</strong>
                                         </span>
                                     )}
                                     {edit.suggestedAdultClassId && (

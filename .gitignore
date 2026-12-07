@@ -265,6 +265,19 @@ ServiceFabricBackup/
 *.mdf
 *.ldf
 *.ndf
+bin/
+obj/
+
+# Node / Vite frontend
+node_modules/
+dist/
+.vite/
+
+# Secrets & local configuration
+**/appsettings.Development.json
+**/appsettings.Local.json
+.env
+.env.local
 
 # Business Intelligence projects
 *.rdl.data
@@ -361,3 +374,4 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+/appsettings.Development.json
