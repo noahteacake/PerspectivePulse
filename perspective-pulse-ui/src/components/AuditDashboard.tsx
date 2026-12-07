@@ -447,7 +447,7 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
     return (
         <div className="audit-dashboard">
             {/* Header */}
-            <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 p-3 px-4 bg-white border rounded-3">
+            <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3 p-3 px-4 bg-white border rounded-3">
                 <div>
                     <span className="audit-eyebrow fw-semibold text-primary text-uppercase">Audit Report</span>
                     <h2 className="h5 fw-bold text-dark mt-1 mb-0">{result.fileName}</h2>
@@ -635,7 +635,7 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
             </div>
 
             {/* Bootstrap Authors Table */}
-            <div className="card border rounded-3 overflow-hidden mt-4">
+            <div className="card border rounded-3 overflow-hidden mt-4 mb-2">
                 <div className="card-header bg-white border-bottom p-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
                     <div>
                         <h3 className="h6 mb-1 fw-bold">
@@ -694,7 +694,7 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
                     </div>
                 </div>
 
-                <div className="table-responsive mb-5">
+                <div className="table-responsive mb-4">
                     <table className="table table-hover align-middle mb-0">
                         <thead className="table-light">
                             <tr>

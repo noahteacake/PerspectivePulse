@@ -44,7 +44,7 @@ export function App() {
     };
 
     return (
-        <div className="app-container">
+        <div className="app-container mb-5">
             <header className="app-header mt-5">
                 <h1 className="app-title">
                     Perspective Pulse
@@ -52,7 +52,7 @@ export function App() {
                 <p className="app-subtitle">
                     Demographic & ideological representation review for academic syllabi
                 </p>
-                <div className="btn-group btn-group-sm mt-3" role="group">
+                <div className="btn-group btn-group-sm mt-2 mb-1" role="group">
                     <button
                         type="button"
                         className={`btn ${activeTab === 'audit' ? 'btn-primary' : 'btn-outline-primary'}`}
