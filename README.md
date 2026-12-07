@@ -4,11 +4,14 @@
 
 ---
 
+
 ## Key Features
 
 - **Syllabus Text Extraction & Cleaning**: Parses `.pdf` (via `PdfPig`) and `.txt` syllabi, scrubs noise/boilerplate, normalizes author names, and filters out translators so analytics reflect primary authors.
 - **Database-First Caching with AI Fallback**: Checks SQL Server (`PerspectivePulseDb`) first for existing author records. Only uncached authors trigger a Gemini API lookup (`gemini-3.8-flash` with automatic fallback to `gemini-3.5-flash-lite`), dramatically cutting latency and API costs on subsequent reviews.
+<img width="950" height="334" alt="image" src="https://github.com/user-attachments/assets/2b4306fe-c0da-4f03-a0a6-971786085918" /><br>
 - **Nine-Dimension Representation Dashboard**:
+<img width="837" height="770" alt="image" src="https://github.com/user-attachments/assets/da2b7c02-7ad0-46cf-9f43-49d3920cdd28" /><br>
   - Gender Representation
   - Race & Ethnicity
   - Geographic Region / Nationality
@@ -17,13 +20,20 @@
   - Origin Socioeconomic Class & Adult Socioeconomic Class
   - Disability / Ability Status & LGBTQ+ Identity
 - **Automated Diversity & Overlap Insights**:
+<img width="1117" height="440" alt="image" src="https://github.com/user-attachments/assets/4e20c8ee-2986-4564-b374-d2010df878f9" /><br>
   - **Missing Representation Alerts**: Flags any charted dimension with 0% variance (e.g., 100% able-bodied or 100% non-LGBTQ+ authors).
   - **Demographic Overlap Clusters**: Highlights when multiple authors share the same race/ethnicity and gender while differing only in secondary traits (such as region, religion, or socioeconomic class).
   - **Repeated Author Detection**: Surfaces duplicate author appearances within a syllabus.
 - **Interactive Author Directory**: Searchable and filterable table distinguishing **AI Estimates** from **Human-Reviewed** records.
+<img width="833" height="510" alt="image" src="https://github.com/user-attachments/assets/f0e0d879-e97a-4b11-949b-2a6d95d01b89" /><br>
+
 - **Human-in-the-Loop Moderation Workflow**:
-  - **Suggest an Edit Modal**: Side-by-side comparison locking current database values on the left while allowing users to submit proposed corrections and citations on the right.
-  - **Author Review Queue**: Admin moderation view to inspect pending suggestions (resolving foreign-key IDs to human-readable lookup names) and approve or reject updates into the `Authors` table.
+  - **Suggest an Edit Modal**: Side-by-side comparison locking current database values on the left while allowing users to submit proposed corrections and citations on the right.<br>
+  <img width="606" height="726" alt="image" src="https://github.com/user-attachments/assets/7afce2c9-6c2e-4a88-b734-1d477546b60e" /><br>
+
+  - **Author Review Queue**: Admin moderation view to inspect pending suggestions (resolving foreign-key IDs to human-readable lookup names) and approve or reject updates into the `Authors` table.<br>
+  <img width="775" height="368" alt="image" src="https://github.com/user-attachments/assets/d221f548-8f71-4493-a467-6d39f6063d7f" /><br>
+
 
 ---
 
