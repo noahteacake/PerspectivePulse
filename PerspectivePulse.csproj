@@ -10,7 +10,9 @@
   <ItemGroup>
     <None Remove="perspective-pulse-ui\src\components\AdminReviewQueue.tsx" />
     <None Remove="perspective-pulse-ui\src\components\AuditDashboard.tsx" />
+    <None Remove="perspective-pulse-ui\src\components\DownloadResultsButton.tsx" />
     <None Remove="perspective-pulse-ui\src\components\SuggestedEditModal.tsx" />
+    <None Remove="perspective-pulse-ui\src\components\ThemeDropdown.tsx" />
     <None Remove="perspective-pulse-ui\src\types\audit.ts" />
   </ItemGroup>
 
@@ -26,7 +28,9 @@
   <ItemGroup>
     <TypeScriptCompile Include="perspective-pulse-ui\src\components\AdminReviewQueue.tsx" />
     <TypeScriptCompile Include="perspective-pulse-ui\src\components\AuditDashboard.tsx" />
+    <TypeScriptCompile Include="perspective-pulse-ui\src\components\DownloadResultsButton.tsx" />
     <TypeScriptCompile Include="perspective-pulse-ui\src\components\SuggestedEditModal.tsx" />
+    <TypeScriptCompile Include="perspective-pulse-ui\src\components\ThemeDropdown.tsx" />
     <TypeScriptCompile Include="perspective-pulse-ui\src\types\audit.ts" />
   </ItemGroup>
 

@@ -89,7 +89,7 @@ export const SyllabusUploader: React.FC<SyllabusUploaderProps> = ({
         isDragging
             ? 'border-primary bg-primary-subtle'
             : 'border-secondary-subtle bg-body-tertiary',
-        isLoading ? 'border-primary bg-white' : 'cursor-pointer',
+        isLoading ? 'border-primary primary-subtle' : 'cursor-pointer',
     ].join(' ');
 
     return (
@@ -162,7 +162,7 @@ export const SyllabusUploader: React.FC<SyllabusUploaderProps> = ({
                     </span>
                     <button
                         type="button"
-                        className="btn btn-outline-secondary bg-white text-body d-inline-flex align-items-center gap-2 shadow-sm"
+                        className="btn btn-outline-secondary bg-body-secondary text-body d-inline-flex align-items-center gap-2 shadow-sm"
                         onClick={handleSampleClick}
                     >
                         <Sparkles size={16} className="text-primary" />
@@ -176,7 +176,7 @@ export const SyllabusUploader: React.FC<SyllabusUploaderProps> = ({
                         Frequently Asked Questions
                     </h2>
 
-                    <div className="accordion accordion-flush shadow-sm rounded border bg-white" id="syllabusFaqAccordion">
+                    <div className="accordion accordion-flush shadow-sm rounded border bg-body-secondary" id="syllabusFaqAccordion">
 
                         {/* Question 1 */}
                         <div className="accordion-item">

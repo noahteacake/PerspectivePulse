@@ -4,6 +4,7 @@ import { AuditDashboard } from './components/AuditDashboard';
 import { SuggestEditModal } from './components/SuggestedEditModal';
 import { AdminReviewQueue } from './components/AdminReviewQueue';
 import type { AuditResponse, AuthorAuditItem } from './types/audit';
+import { ThemeDropdown } from './components/ThemeDropdown';
 
 const API_BASE_URL = 'http://localhost:5184';
 
@@ -45,6 +46,9 @@ export function App() {
 
     return (
         <div className="app-container mb-5">
+            <div className="d-flex justify-content-end align-items-center pt-3">
+                <ThemeDropdown />
+            </div>
             <header className="app-header mt-5">
                 <h1 className="app-title">
                     Perspective Pulse

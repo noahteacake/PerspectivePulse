@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import type { AuditResponse, AuthorAuditItem, BreakdownStat } from '../types/audit';
 import '../styles/AuditDashboard.css';
+import { useRef } from 'react';
+import { DownloadResultsButton } from './DownloadResultsButton';
 
 interface AuditDashboardProps {
     result: AuditResponse;
@@ -255,7 +257,22 @@ const EXPECTED_CATEGORIES: Record<string, string[]> = {
     ability: ['Able-Bodied', 'Disabled'],
     lgbt: ['Non-LGBTQ+', 'LGBTQ+'],
 };
+function formatSyllabusFilename(syllabusName?: string): string {
+    if (!syllabusName || !syllabusName.trim()) {
+        return 'perspective-pulse-results.png';
+    }
 
+    const cleanName = syllabusName
+        .replace(/\.[^/.]+$/, '')           // Remove original extension (e.g., .pdf, .docx)
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')        // Replace spaces & punctuation with hyphens
+        .replace(/^-+|-+$/g, '');           // Trim leading/trailing hyphens
+
+    return cleanName
+        ? `${cleanName}-perspective-pulse.png`
+        : 'perspective-pulse-results.png';
+}
 function getMissingTooltipText(
     categoryKey: string,
     stats: BreakdownStat[],
@@ -304,7 +321,7 @@ const InfoTooltip: React.FC<{ text: string }> = ({ text }) => {
             {visible && (
                 <div
                     role="tooltip"
-                    className="position-absolute bottom-100 start-50 translate-middle-x mb-2 p-2 rounded bg-dark text-white small shadow-sm"
+                    className="position-absolute bottom-100 start-50 translate-middle-x mb-2 p-2 rounded bg-body-tertiary text-white small shadow-sm"
                     style={{ width: '240px', zIndex: 1050, fontSize: '0.78rem', lineHeight: '1.35' }}
                 >
                     {text}
@@ -322,7 +339,7 @@ const BreakdownCard: React.FC<{
     barColor: string;
 }> = ({ title, subtitle, tooltipText, stats, barColor }) => (
     <div className="card border rounded-3 shadow-sm">
-        <div className="card-body p-3 px-4">
+        <div className="card-body p-3 px-4 bg-body-tertiary">
             <div className="mb-3">
                 <h3 className="h6 fw-semibold text-body d-flex align-items-center mb-0">
                     {title}
@@ -458,6 +475,7 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
     const [workTitle, setWorkTitle] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [addError, setAddError] = useState<string | null>(null);
+    const resultsRef = useRef<HTMLDivElement>(null);
 
     const handleAddAuthorSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -506,8 +524,14 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
 
     return (
         <div className="audit-dashboard">
+            <div className="d-flex justify-content-end mb-3">
+                <DownloadResultsButton
+                    targetRef={resultsRef}
+                    filename={formatSyllabusFilename(result.fileName)} // or syllabusTitle
+                />
+            </div>
             {/* Header */}
-            <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3 p-3 px-4 bg-white border rounded-3">
+            <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3 p-3 px-4 bg-body-tertiary border rounded-3">
                 <div>
                     <span className="audit-eyebrow fw-semibold text-primary text-uppercase">Audit Report</span>
                     <h2 className="h5 fw-bold text-body mt-1 mb-0">{result.fileName}</h2>
@@ -521,10 +545,10 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
                     <RotateCcw size={14} /> Review Another Syllabus
                 </button>
             </div>
-
+            <div ref={resultsRef} className="p-4 rounded bg-body border">
             {/* KPI Metrics */}
             <div className="mb-3">
-                <div className="d-inline-flex align-items-center gap-3 bg-white border rounded-3 px-4 py-3">
+                <div className="d-inline-flex align-items-center gap-3 bg-body-tertiary border rounded-3 px-4 py-3">
                     <div className="d-flex align-items-center gap-2 text-muted small">
                         <Users size={16} className="text-primary" />
                         <span className="fw-semibold text-body">Unique Authors Analyzed:</span>
@@ -545,10 +569,10 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
                 {/*    <div className="kpi-value kpi-value--purple">{result.aiLookups}</div>*/}
                 {/*</div>*/}
             </div>
-        {/* Conditional Diversity Blind Spots, Duplicates & Similarity Insights */}
-        {(duplicateAuthors.length > 0 ||
-            demographicClusters.length > 0 ||
-            homogeneousAlerts.length > 0) && (
+            {/* Conditional Diversity Blind Spots, Duplicates & Similarity Insights */}
+            {(duplicateAuthors.length > 0 ||
+                demographicClusters.length > 0 ||
+                homogeneousAlerts.length > 0) && (
                 <div className="card border-warning-subtle bg-warning-subtle bg-opacity-25 mb-4">
                     <div className="card-body py-3 px-4">
                         {/* 1. Zero-Variance / Missing Demographics */}
@@ -609,7 +633,7 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
                                     {demographicClusters.map((cluster) => (
                                         <div
                                             key={cluster.key}
-                                            className="bg-white border rounded-3 px-3 py-2 d-flex flex-wrap justify-content-between align-items-center gap-2"
+                                            className="bg-body-tertiary border rounded-3 px-3 py-2 d-flex flex-wrap justify-content-between align-items-center gap-2"
                                         >
                                             <div>
                                                 <span className="fw-semibold small text-body">
@@ -619,7 +643,7 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
                                                     ({cluster.authors.map((a) => a.fullName).join(', ')})
                                                 </span>
                                             </div>
-                                            <span className="badge rounded-pill text-bg-body-tertiary border text-secondary">
+                                            <span className="badge rounded-pill text-bg-body-primary border text-secondary">
                                                 {cluster.differingTraits.length > 0
                                                     ? `Differs in: ${cluster.differingTraits.join(', ')}`
                                                     : 'Identical across all tracked traits'}
@@ -632,8 +656,6 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
                     </div>
                 </div>
             )}
-
-
 
 
             {/* Breakdown Charts */}
@@ -696,7 +718,7 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
 
             {/* Bootstrap Authors Table */}
             <div className="card border rounded-3 overflow-hidden mt-4 mb-2">
-                <div className="card-header bg-white border-bottom p-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div className="card-header border-bottom p-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
                     <div>
                         <h3 className="h6 mb-1 fw-bold">
                             Extracted Authors ({filteredAuthors.length}
@@ -762,7 +784,7 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
                     <div className="d-flex flex-wrap align-items-center gap-2">
                         {/* Search Input */}
                         <div className="input-group input-group-sm" style={{ width: '250px' }}>
-                            <span className="input-group-text bg-white">
+                            <span className="input-group-text bg-body-tertiary">
                                 <Search size={14} className="text-muted" />
                             </span>
                             <input
@@ -804,8 +826,8 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
                 </div>
 
                 <div className="table-responsive mb-4">
-                    <table className="table table-hover align-middle mb-0">
-                        <thead className="table-light">
+                    <table className="table table-hover align-middle mb-0 table-striped">
+                        <thead>
                             <tr>
                                 <th>Author</th>
                                 <th>Gender</th>
@@ -881,7 +903,7 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
                     </table>
                 </div>
             </div>
-
+            </div>
         </div>
     );
 };
