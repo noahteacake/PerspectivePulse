@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using PerspectivePulse.Helpers;
 using PerspectivePulse.Models;
 using PerspectivePulse.Repositories;
 using PerspectivePulse.Services;
@@ -12,14 +13,17 @@ public class AuditController : ControllerBase
     private readonly ITextExtractorService _textExtractor;
     private readonly IAuthorRepository _authorRepo;
     private readonly IAuditService _auditService;
+    private readonly IAuthorEnrichmentService _authorEnrichmentService;
     public AuditController(
     ITextExtractorService textExtractor,
     IAuthorRepository authorRepo,
-    IAuditService auditService)
+    IAuditService auditService,
+    IAuthorEnrichmentService authorEnrichmentService)
     {
         _textExtractor = textExtractor;
         _authorRepo = authorRepo;
         _auditService = auditService;
+        _authorEnrichmentService = authorEnrichmentService;
     }
 
 
@@ -112,6 +116,103 @@ public class AuditController : ControllerBase
             return NotFound("Pending edit not found.");
 
         return Ok(new { Message = approve ? "Edit approved and author record as reviewed." : "Edit rejected." });
+    }
+
+    [HttpPost("missing-author")]
+    public async Task<IActionResult> AddMissingAuthor(
+        [FromBody] AddMissingAuthorRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.AuthorName))
+        {
+            return BadRequest("AuthorName is required.");
+        }
+
+        if (string.IsNullOrWhiteSpace(request.WorkTitle))
+        {
+            return BadRequest("WorkTitle is required.");
+        }
+
+        try
+        {
+            var enrichedAuthor = await _authorEnrichmentService.EnrichAsync(
+                request.AuthorName,
+                request.WorkTitle);
+
+            if (enrichedAuthor is null ||
+                string.IsNullOrWhiteSpace(enrichedAuthor.FullName))
+            {
+                return UnprocessableEntity(
+                    "The author could not be resolved from the supplied citation.");
+            }
+
+            var normalizedName = NameNormalizer.Normalize(enrichedAuthor.FullName);
+
+            var existingAuthors = (
+                await _authorRepo.GetByNormalizedNamesAsync(new[] { normalizedName })
+            ).ToList();
+
+            var author = existingAuthors.FirstOrDefault();
+
+            if (author is null)
+            {
+                var isLgbt = string.Equals(
+                    enrichedAuthor.Gender,
+                    "Non-binary",
+                    StringComparison.OrdinalIgnoreCase)
+                    ? true
+                    : enrichedAuthor.IsLGBT;
+
+                var newAuthor = new AuthorRecord
+                {
+                    FullName = enrichedAuthor.FullName.Trim(),
+                    NormalizedName = normalizedName,
+                    Gender = enrichedAuthor.Gender ?? "Unknown",
+                    RaceEthnicity = enrichedAuthor.RaceEthnicity ?? "Unknown",
+                    NationalityOrRegion = enrichedAuthor.NationalityOrRegion,
+                    BirthYear = enrichedAuthor.BirthYear,
+                    IsAbleBodied = enrichedAuthor.IsAbleBodied,
+                    IsLGBT = isLgbt,
+                    ReligiousAffiliationId =
+                        enrichedAuthor.ReligiousAffiliationId > 0
+                            ? enrichedAuthor.ReligiousAffiliationId
+                            : 1,
+                    OriginClassId =
+                        enrichedAuthor.OriginClassId > 0
+                            ? enrichedAuthor.OriginClassId
+                            : 1,
+                    AdultClassId =
+                        enrichedAuthor.AdultClassId > 0
+                            ? enrichedAuthor.AdultClassId
+                            : 1,
+                    DataSource = "AI_Gemini_MissingAuthor",
+                    IsVerified = false,
+                    CitedWorkTitle = request.WorkTitle.Trim()
+                };
+
+                await _authorRepo.InsertAuthorsAsync(new[] { newAuthor });
+
+                author = (
+                    await _authorRepo.GetByNormalizedNamesAsync(new[] { normalizedName })
+                ).FirstOrDefault();
+
+                if (author is null)
+                {
+                    return StatusCode(
+                        StatusCodes.Status500InternalServerError,
+                        "The author was inserted but could not be loaded.");
+                }
+            }
+
+            return Ok(new
+            {
+                Author = author,
+                Message = "Author added. Recalculate the syllabus breakdown on the client."
+            });
+        }
+        catch (HttpRequestException ex)
+        {
+            return StatusCode(StatusCodes.Status502BadGateway, ex.Message);
+        }
     }
 }
 

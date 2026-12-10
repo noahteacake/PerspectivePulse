@@ -16,6 +16,7 @@ import '../styles/AuditDashboard.css';
 interface AuditDashboardProps {
     result: AuditResponse;
     onReset: () => void;
+    apiBaseUrl: string;
     onSelectAuthorForEdit: (author: AuthorAuditItem) => void;
 }
 function getBirthCentury(birthYear: number | null): string {
@@ -323,7 +324,7 @@ const BreakdownCard: React.FC<{
     <div className="card border rounded-3 shadow-sm">
         <div className="card-body p-3 px-4">
             <div className="mb-3">
-                <h3 className="h6 fw-semibold text-dark d-flex align-items-center mb-0">
+                <h3 className="h6 fw-semibold text-body d-flex align-items-center mb-0">
                     {title}
                     {tooltipText && <InfoTooltip text={tooltipText} />}
                 </h3>
@@ -337,12 +338,12 @@ const BreakdownCard: React.FC<{
                 {stats.map((stat) => (
                     <div key={stat.label}>
                         <div className="d-flex justify-content-between small mb-1 text-secondary">
-                            <span className="fw-medium text-dark">{stat.label}</span>
+                            <span className="fw-medium text-body">{stat.label}</span>
                             <span className="text-muted">
                                 {stat.count} ({stat.percentage}%)
                             </span>
                         </div>
-                        <div className="progress breakdown-progress bg-light rounded-pill">
+                        <div className="progress breakdown-progress bg-body-tertiary rounded-pill">
                             <div
                                 className="progress-bar rounded-pill"
                                 role="progressbar"
@@ -356,16 +357,24 @@ const BreakdownCard: React.FC<{
     </div>
 );
 
-
-
-
 export const AuditDashboard: React.FC<AuditDashboardProps> = ({
     result,
     onReset,
+    apiBaseUrl,
     onSelectAuthorForEdit,
 }) => {
+    // 1. Track authors in local state so adding a missing author refreshes all charts immediately
+    const [authors, setAuthors] = useState<AuthorAuditItem[]>(
+        () => result.authors ?? []
+    );
+
+    React.useEffect(() => {
+        // Intentional synchronization when a new audit result is loaded.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setAuthors(result.authors ?? []);
+    }, [result.authors]);
+
     const breakdowns = useMemo(() => {
-        const authors = result.authors || [];
         return {
             gender: computeBreakdown(authors, (a) => a.gender),
             race: computeBreakdown(authors, (a) => a.raceEthnicity),
@@ -374,7 +383,7 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
             originClass: computeBreakdown(authors, (a) => a.originClassName),
             adultClass: computeBreakdown(authors, (a) => a.adultClassName),
             ability: computeBreakdown(authors, (a) =>
-            a.isAbleBodied === true
+                a.isAbleBodied === true
                     ? 'Able-Bodied'
                     : a.isAbleBodied === false
                         ? 'Disabled'
@@ -389,14 +398,15 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
             ),
             century: computeBreakdown(authors, (a) => getBirthCentury(a.birthYear))
         };
-    }, [result.authors]);
+    }, [authors]);
+
     const [searchQuery, setSearchQuery] = useState('');
     const [onlyUnverified, setOnlyUnverified] = useState(false);
 
     const filteredAuthors = useMemo(() => {
         const query = searchQuery.trim().toLowerCase();
 
-        return (result.authors || []).filter((author) => {
+        return authors.filter((author) => {
             if (onlyUnverified && author.isVerified) {
                 return false;
             }
@@ -418,10 +428,9 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
                 field.toLowerCase().includes(query)
             );
         });
-    }, [result.authors, searchQuery, onlyUnverified]);
-    const { duplicateAuthors, demographicClusters, homogeneousAlerts } = useMemo(() => {
-        const authors = result.authors || [];
+    }, [authors, searchQuery, onlyUnverified]);
 
+    const { duplicateAuthors, demographicClusters, homogeneousAlerts } = useMemo(() => {
         const seen = new Map<string, { name: string; count: number }>();
         for (const a of authors) {
             const norm = a.normalizedName || a.fullName.toLowerCase();
@@ -441,7 +450,58 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
             demographicClusters: clusters,
             homogeneousAlerts: blindSpots,
         };
-    }, [result.authors]);
+    }, [authors]);
+
+    // 3. Add Missing Author form state & handler INSIDE AuditDashboard
+    const [showAddAuthor, setShowAddAuthor] = useState(false);
+    const [authorName, setAuthorName] = useState('');
+    const [workTitle, setWorkTitle] = useState('');
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [addError, setAddError] = useState<string | null>(null);
+
+    const handleAddAuthorSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        setIsSubmitting(true);
+        setAddError(null);
+
+        try {
+            const response = await fetch(`${apiBaseUrl}/api/audit/missing-author`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    authorName: authorName.trim(),
+                    workTitle: workTitle.trim(),
+                }),
+            });
+
+            if (!response.ok) {
+                throw new Error('Failed to add author');
+            }
+
+            const data: { author: AuthorAuditItem } = await response.json();
+
+            if (data.author) {
+                setAuthors((previousAuthors) => {
+                    const alreadyIncluded = previousAuthors.some(
+                        (author) => author.authorId === data.author.authorId
+                    );
+
+                    return alreadyIncluded
+                        ? previousAuthors
+                        : [...previousAuthors, data.author];
+                });
+            }
+
+            setAuthorName('');
+            setWorkTitle('');
+            setShowAddAuthor(false);
+        } catch {
+            setAddError('Could not resolve or add this author. Please check the details and try again.');
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
 
 
     return (
@@ -450,7 +510,7 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
             <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3 p-3 px-4 bg-white border rounded-3">
                 <div>
                     <span className="audit-eyebrow fw-semibold text-primary text-uppercase">Audit Report</span>
-                    <h2 className="h5 fw-bold text-dark mt-1 mb-0">{result.fileName}</h2>
+                    <h2 className="h5 fw-bold text-body mt-1 mb-0">{result.fileName}</h2>
                 </div>
 
                 <button
@@ -467,9 +527,9 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
                 <div className="d-inline-flex align-items-center gap-3 bg-white border rounded-3 px-4 py-3">
                     <div className="d-flex align-items-center gap-2 text-muted small">
                         <Users size={16} className="text-primary" />
-                        <span className="fw-semibold text-dark">Unique Authors Analyzed:</span>
+                        <span className="fw-semibold text-body">Unique Authors Analyzed:</span>
                     </div>
-                    <div className="fs-4 fw-bold text-primary">{result.totalUniqueAuthors}</div>
+                    <div className="fs-4 fw-bold text-primary">{authors.length}</div>
                 </div>
                 {/*<div className="kpi-card">*/}
                 {/*    <div className="kpi-label">*/}
@@ -500,7 +560,7 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
                                         : ''
                                 }
                             >
-                                <h4 className="h6 fw-bold text-dark mb-1">
+                                <h4 className="h6 fw-bold text-body mb-1">
                                     Missing Demographic Representation ({homogeneousAlerts.length} uniform{' '}
                                     {homogeneousAlerts.length === 1 ? 'category' : 'categories'})
                                 </h4>
@@ -523,7 +583,7 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
                         {/* 2. Repeated Authors */}
                         {duplicateAuthors.length > 0 && (
                             <div className={demographicClusters.length > 0 ? 'mb-3 pb-3 border-bottom' : ''}>
-                                <h4 className="h6 fw-bold text-dark mb-1">
+                                <h4 className="h6 fw-bold text-body mb-1">
                                     Repeated Authors Detected ({duplicateAuthors.length})
                                 </h4>
                                 <div className="d-flex flex-wrap gap-2">
@@ -539,7 +599,7 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
                         {/* 3. Same Race & Gender Clusters */}
                         {demographicClusters.length > 0 && (
                             <div>
-                                <h4 className="h6 fw-bold text-dark mb-1">
+                                <h4 className="h6 fw-bold text-body mb-1">
                                     Overlapping Race & Gender Profiles ({demographicClusters.length})
                                 </h4>
                                 <p className="small text-muted mb-2">
@@ -552,14 +612,14 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
                                             className="bg-white border rounded-3 px-3 py-2 d-flex flex-wrap justify-content-between align-items-center gap-2"
                                         >
                                             <div>
-                                                <span className="fw-semibold small text-dark">
+                                                <span className="fw-semibold small text-body">
                                                     {cluster.profileLabel}
                                                 </span>
                                                 <span className="text-muted small ms-2">
                                                     ({cluster.authors.map((a) => a.fullName).join(', ')})
                                                 </span>
                                             </div>
-                                            <span className="badge rounded-pill text-bg-light border text-secondary">
+                                            <span className="badge rounded-pill text-bg-body-tertiary border text-secondary">
                                                 {cluster.differingTraits.length > 0
                                                     ? `Differs in: ${cluster.differingTraits.join(', ')}`
                                                     : 'Identical across all tracked traits'}
@@ -580,49 +640,49 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
             <div className="breakdown-grid">
                 <BreakdownCard
                     title="Gender Representation"
-                    tooltipText={getMissingTooltipText('gender', breakdowns.gender, result.authors.length)}
+                    tooltipText={getMissingTooltipText('gender', breakdowns.gender, authors.length)}
                     stats={breakdowns.gender}
                     barColor="#2563eb"
                 />
                 <BreakdownCard
                     title="Race & Ethnicity"
-                    tooltipText={getMissingTooltipText('race', breakdowns.race, result.authors.length)}
+                    tooltipText={getMissingTooltipText('race', breakdowns.race, authors.length)}
                     stats={breakdowns.race}
                     barColor="#dc2626"
                 />
                 <BreakdownCard
                     title="Geographic Region / Nationality"
-                    tooltipText={getMissingTooltipText('region', breakdowns.region, result.authors.length)}
+                    tooltipText={getMissingTooltipText('region', breakdowns.region, authors.length)}
                     stats={breakdowns.region}
                     barColor="#c026d3"
                 />
                 <BreakdownCard
                     title="Religious Affiliation"
-                    tooltipText={getMissingTooltipText('religion', breakdowns.religion, result.authors.length)}
+                    tooltipText={getMissingTooltipText('religion', breakdowns.religion, authors.length)}
                     stats={breakdowns.religion}
                     barColor="#7c3aed"
                 />
                 <BreakdownCard
                     title="Socioeconomic Class at Birth"
-                    tooltipText={getMissingTooltipText('originClass', breakdowns.originClass, result.authors.length)}
+                    tooltipText={getMissingTooltipText('originClass', breakdowns.originClass, authors.length)}
                     stats={breakdowns.originClass}
                     barColor="#059669"
                 />
                 <BreakdownCard
                     title="Adult Socioeconomic Class"
-                    tooltipText={getMissingTooltipText('adultClass', breakdowns.adultClass, result.authors.length)}
+                    tooltipText={getMissingTooltipText('adultClass', breakdowns.adultClass, authors.length)}
                     stats={breakdowns.adultClass}
                     barColor="#d97706"
                 />
                 <BreakdownCard
                     title="Disability / Ability Status"
-                    tooltipText={getMissingTooltipText('ability', breakdowns.ability, result.authors.length)}
+                    tooltipText={getMissingTooltipText('ability', breakdowns.ability, authors.length)}
                     stats={breakdowns.ability}
                     barColor="#0891b2"
                 />
                 <BreakdownCard
                     title="LGBTQ+"
-                    tooltipText={getMissingTooltipText('lgbt', breakdowns.lgbt, result.authors.length)}
+                    tooltipText={getMissingTooltipText('lgbt', breakdowns.lgbt, authors.length)}
                     stats={breakdowns.lgbt}
                     barColor="#db2777"
                 />
@@ -640,15 +700,64 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
                     <div>
                         <h3 className="h6 mb-1 fw-bold">
                             Extracted Authors ({filteredAuthors.length}
-                            {filteredAuthors.length !== result.authors.length
-                                ? ` of ${result.authors.length}`
+                            {filteredAuthors.length !== authors.length
+                                ? ` of ${authors.length}`
                                 : ''}
                             )
                         </h3>
                         <p className="text-muted small mb-0">
                             Spot an inaccuracy in the data? Click <strong>Suggest Edit</strong> to submit a correction.
                         </p>
+                        <button
+                            type="button"
+                            className="btn btn-sm btn-outline-primary"
+                            onClick={() => setShowAddAuthor((prev) => !prev)}
+                        >
+                            {showAddAuthor ? 'Cancel' : '+ Add missed author'}
+                        </button>
                     </div>
+
+                    {showAddAuthor && (
+                        <form onSubmit={handleAddAuthorSubmit} className="card card-body bg-body-tertiary mt-3">
+                            {addError && <div className="alert alert-danger py-1 px-2 small">{addError}</div>}
+
+                            <div className="row g-2 align-items-end">
+                                <div className="col-md-5">
+                                    <label className="form-label small fw-semibold mb-1">Author name</label>
+                                    <input
+                                        type="text"
+                                        className="form-control form-control-sm"
+                                        value={authorName}
+                                        onChange={(event) => setAuthorName(event.target.value)}
+                                        placeholder="Lee, M."
+                                        required
+                                    />
+                                </div>
+
+                                <div className="col-md-5">
+                                    <label className="form-label small fw-semibold mb-1">Work title</label>
+                                    <input
+                                        type="text"
+                                        className="form-control form-control-sm"
+                                        value={workTitle}
+                                        onChange={(event) => setWorkTitle(event.target.value)}
+                                        placeholder="If these Halls could Talk"
+                                        required
+                                    />
+                                </div>
+
+                                <div className="col-md-2">
+                                    <button
+                                        type="submit"
+                                        className="btn btn-sm btn-primary w-100"
+                                        disabled={isSubmitting}
+                                    >
+                                        {isSubmitting ? 'Refreshing…' : 'Add & Refresh'}
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    )}
 
                     <div className="d-flex flex-wrap align-items-center gap-2">
                         {/* Search Input */}
@@ -751,7 +860,7 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
                                                     <CheckCircle2 size={12} /> Reviewed
                                                 </span>
                                             ) : (
-                                                <span className="badge rounded-pill text-bg-light border text-dark d-inline-flex align-items-center gap-1">
+                                                <span className="badge rounded-pill text-bg-body-tertiary border text-body d-inline-flex align-items-center gap-1">
                                                     <Sparkles size={12} /> {author.dataSource}
                                                 </span>
                                             )}

@@ -1,9 +1,13 @@
 ﻿using PerspectivePulse.Models;
 
-namespace PerspectivePulse.Services
+namespace PerspectivePulse.Services;
+
+public interface IGeminiService
 {
-    public interface IGeminiService
-    {
-        Task<List<GeminiAuthorDto>> ExtractAndClassifyAuthorsAsync(string scrubbedText);
-    }
+    Task<List<GeminiAuthorDto>> ExtractAndClassifyAuthorsAsync(
+        string scrubbedText);
+
+    Task<GeminiAuthorDto?> EnrichAuthorAsync(
+        string authorName,
+        string workTitle);
 }

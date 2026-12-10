@@ -10,17 +10,20 @@ public class AuditService : IAuditService
     private readonly ITextScrubberService _textScrubber;
     private readonly IGeminiService _geminiService;
     private readonly IAuthorRepository _authorRepo;
+    private readonly IAuthorEnrichmentService _authorEnrichmentService;
 
     public AuditService(
         ITextExtractorService textExtractor,
         ITextScrubberService textScrubber,
         IGeminiService geminiService,
-        IAuthorRepository authorRepo)
+        IAuthorRepository authorRepo,
+        IAuthorEnrichmentService authorEnrichmentService)
     {
         _textExtractor = textExtractor;
         _textScrubber = textScrubber;
         _geminiService = geminiService;
         _authorRepo = authorRepo;
+        _authorEnrichmentService = authorEnrichmentService;
     }
 
     public async Task<AuditResponse> AnalyzeSyllabusAsync(IFormFile file)
@@ -29,6 +32,26 @@ public class AuditService : IAuditService
         var scrubbedText = _textScrubber.ScrubBoilerplate(rawText);
 
         var aiAuthors = await _geminiService.ExtractAndClassifyAuthorsAsync(scrubbedText);
+        var enrichedAuthors = new List<GeminiAuthorDto>();
+
+        foreach (var author in aiAuthors)
+        {
+            if (IsInitialOnlyName(author.FullName) &&
+                !string.IsNullOrWhiteSpace(author.CitedWorkTitle))
+            {
+                var enriched = await _authorEnrichmentService.EnrichAsync(
+                    author.FullName,
+                    author.CitedWorkTitle);
+
+                enrichedAuthors.Add(enriched ?? author);
+            }
+            else
+            {
+                enrichedAuthors.Add(author);
+            }
+        }
+
+        aiAuthors = enrichedAuthors;
 
         var uniqueCandidates = aiAuthors
             .Where(a => !string.IsNullOrWhiteSpace(a.FullName))
@@ -59,6 +82,7 @@ public class AuditService : IAuditService
                 {
                     FullName = dto.FullName.Trim(),
                     NormalizedName = kvp.Key,
+                    CitedWorkTitle = dto.CitedWorkTitle,
                     Gender = dto.Gender ?? "Unknown",
                     RaceEthnicity = dto.RaceEthnicity ?? "Unknown",
                     NationalityOrRegion = dto.NationalityOrRegion,
@@ -126,5 +150,18 @@ public class AuditService : IAuditService
             PercentDisabled = Pct(authors.Count(a => a.IsAbleBodied == false)),
             PercentWhiteMale = Pct(whiteMaleCount)
         };
+    }
+
+    private static bool IsInitialOnlyName(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return false;
+        }
+
+        return System.Text.RegularExpressions.Regex.IsMatch(
+            name.Trim(),
+            @"^[^,]+,\s*[A-Z]\.?$",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
     }
 }

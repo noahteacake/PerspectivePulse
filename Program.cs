@@ -34,6 +34,7 @@ builder.Services.AddHttpClient<IGeminiService, GeminiService>(client =>
     client.Timeout = TimeSpan.FromMinutes(8);
 });
 builder.Services.AddScoped<IAuditService, AuditService>();
+builder.Services.AddScoped<IAuthorEnrichmentService, AuthorEnrichmentService>();
 
 var app = builder.Build();
 

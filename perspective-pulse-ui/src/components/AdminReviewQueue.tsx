@@ -153,54 +153,54 @@ export const AdminReviewQueue: React.FC<AdminReviewQueueProps> = ({ apiBaseUrl }
                                 {/* Proposed Field Badges */}
                                 <div className="d-flex flex-wrap gap-2 my-2">
                                     {edit.suggestedGender && (
-                                        <span className="badge text-bg-light border text-dark">
+                                        <span className="badge text-bg-body-tertiary border text-body">
                                             Gender: <strong>{edit.suggestedGender}</strong>
                                         </span>
                                     )}
                                     {edit.suggestedRaceEthnicity && (
-                                        <span className="badge text-bg-light border text-dark">
+                                        <span className="badge text-bg-body-tertiary border text-body">
                                             Race/Ethnicity: <strong>{edit.suggestedRaceEthnicity}</strong>
                                         </span>
                                     )}
                                     {edit.suggestedNationalityOrRegion && (
-                                        <span className="badge text-bg-light border text-dark">
+                                        <span className="badge text-bg-body-tertiary border text-body">
                                             Region: <strong>{edit.suggestedNationalityOrRegion}</strong>
                                         </span>
                                     )}
                                     {edit.suggestedBirthYear && (
-                                        <span className="badge text-bg-light border text-dark">
+                                        <span className="badge text-bg-body-tertiary border text-body">
                                             Birth Year: <strong>{edit.suggestedBirthYear}</strong>
                                         </span>
                                     )}
                                     {edit.suggestedIsAbleBodied !== null && edit.suggestedIsAbleBodied !== undefined && (
-                                        <span className="badge text-bg-light border text-dark">
+                                        <span className="badge text-bg-body-tertiary border text-body">
                                             Able-Bodied: <strong>{formatBoolLabel(edit.suggestedIsAbleBodied)}</strong>
                                         </span>
                                     )}
                                     {edit.suggestedIsLGBT !== null && edit.suggestedIsLGBT !== undefined && (
-                                        <span className="badge text-bg-light border text-dark">
+                                        <span className="badge text-bg-body-tertiary border text-body">
                                             LGBTQ+: <strong>{formatBoolLabel(edit.suggestedIsLGBT)}</strong>
                                         </span>
                                     )}
                                     {edit.suggestedReligiousAffiliationId && (
-                                        <span className="badge text-bg-light border text-dark">
+                                        <span className="badge text-bg-body-tertiary border text-body">
                                             Religion: <strong>{getReligionName(edit.suggestedReligiousAffiliationId)}</strong>
                                         </span>
                                     )}
                                     {edit.suggestedOriginClassId && (
-                                        <span className="badge text-bg-light border text-dark">
+                                        <span className="badge text-bg-body-tertiary border text-body">
                                             Birth Class: <strong>{getClassName(edit.suggestedOriginClassId)}</strong>
                                         </span>
                                     )}
                                     {edit.suggestedAdultClassId && (
-                                        <span className="badge text-bg-light border text-dark">
+                                        <span className="badge text-bg-body-tertiary border text-body">
                                             Adult Class: <strong>{getClassName(edit.suggestedAdultClassId)}</strong>
                                         </span>
                                     )}
                                 </div>
 
                                 {edit.notes && (
-                                    <div className="bg-light rounded p-2 small text-secondary mt-2">
+                                    <div className="bg-body-tertiary rounded p-2 small text-secondary mt-2">
                                         <strong>Notes / Citation:</strong> {edit.notes}
                                     </div>
                                 )}

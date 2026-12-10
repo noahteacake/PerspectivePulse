@@ -32,7 +32,7 @@ export const SuggestEditModal: React.FC<SuggestEditModalProps> = ({
     const [error, setError] = useState<string | null>(null);
 
     // Proposed values (blank/unchanged means send null)
-    const [gender, setGender] = useState('');
+    const [gender, setGender] = useState(author?.gender ?? '');
     const [raceEthnicity, setRaceEthnicity] = useState('');
     const [nationalityOrRegion, setNationalityOrRegion] = useState('');
     const [birthYear, setBirthYear] = useState('');
@@ -45,20 +45,6 @@ export const SuggestEditModal: React.FC<SuggestEditModalProps> = ({
 
     useEffect(() => {
         if (!author) return;
-
-        // Reset form whenever a new author is selected
-        setGender('');
-        setRaceEthnicity('');
-        setNationalityOrRegion('');
-        setBirthYear('');
-        setIsAbleBodied('');
-        setIsLGBT('');
-        setReligionId('');
-        setOriginClassId('');
-        setAdultClassId('');
-        setNotes('');
-        setSubmitSuccess(null);
-        setError(null);
 
         fetch(`${apiBaseUrl}/api/audit/lookups`)
             .then((res) => res.json())
@@ -130,7 +116,7 @@ export const SuggestEditModal: React.FC<SuggestEditModalProps> = ({
                                     style={{ width: '56px', height: '56px' }}>
                                     <Send size={26} />
                                 </div>
-                                <h5 className="fw-bold text-dark mb-2">Suggestion Submitted!</h5>
+                                <h5 className="fw-bold text-body mb-2">Suggestion Submitted!</h5>
                                 <p className="text-muted small mb-0">{submitSuccess}</p>
                             </div>
                         ) : (
@@ -151,7 +137,7 @@ export const SuggestEditModal: React.FC<SuggestEditModalProps> = ({
                                         <label className="form-label small text-muted mb-1">Gender</label>
                                         <input
                                             type="text"
-                                            className="form-control form-control-sm bg-light"
+                                            className="form-control form-control-sm bg-body-tertiary"
                                             value={author.gender || 'Unspecified'}
                                             disabled />
                                     </div>
@@ -172,7 +158,7 @@ export const SuggestEditModal: React.FC<SuggestEditModalProps> = ({
                                         <label className="form-label small text-muted mb-1">Race / Ethnicity</label>
                                         <input
                                             type="text"
-                                            className="form-control form-control-sm bg-light"
+                                            className="form-control form-control-sm bg-body-tertiary"
                                             value={author.raceEthnicity || 'Unspecified'}
                                             disabled  />
                                     </div>
@@ -193,7 +179,7 @@ export const SuggestEditModal: React.FC<SuggestEditModalProps> = ({
                                         <label className="form-label small text-muted mb-1">Nationality / Region</label>
                                         <input
                                             type="text"
-                                            className="form-control form-control-sm bg-light"
+                                            className="form-control form-control-sm bg-body-tertiary"
                                             value={author.nationalityOrRegion || 'Unspecified'}
                                             disabled  />
                                     </div>
@@ -214,7 +200,7 @@ export const SuggestEditModal: React.FC<SuggestEditModalProps> = ({
                                         <label className="form-label small text-muted mb-1">Birth Year</label>
                                         <input
                                             type="text"
-                                            className="form-control form-control-sm bg-light"
+                                            className="form-control form-control-sm bg-body-tertiary"
                                             value={author.birthYear ?? 'Unknown'}
                                             disabled  />
                                     </div>
@@ -236,7 +222,7 @@ export const SuggestEditModal: React.FC<SuggestEditModalProps> = ({
                                         <label className="form-label small text-muted mb-1">Religious Affiliation</label>
                                         <input
                                             type="text"
-                                            className="form-control form-control-sm bg-light"
+                                            className="form-control form-control-sm bg-body-tertiary"
                                             value={author.religiousAffiliationName}
                                             disabled />
                                     </div>
@@ -262,7 +248,7 @@ export const SuggestEditModal: React.FC<SuggestEditModalProps> = ({
                                         <label className="form-label small text-muted mb-1">Socioeconomic Class at Birth</label>
                                         <input
                                             type="text"
-                                            className="form-control form-control-sm bg-light"
+                                            className="form-control form-control-sm bg-body-tertiary"
                                             value={author.originClassName}
                                             disabled  />
                                     </div>
@@ -288,7 +274,7 @@ export const SuggestEditModal: React.FC<SuggestEditModalProps> = ({
                                         <label className="form-label small text-muted mb-1">Adult Class</label>
                                         <input
                                             type="text"
-                                            className="form-control form-control-sm bg-light"
+                                            className="form-control form-control-sm bg-body-tertiary"
                                             value={author.adultClassName}
                                             disabled  />
                                     </div>
@@ -314,7 +300,7 @@ export const SuggestEditModal: React.FC<SuggestEditModalProps> = ({
                                         <label className="form-label small text-muted mb-1">Able-Bodied / LGBTQ+</label>
                                         <input
                                             type="text"
-                                            className="form-control form-control-sm bg-light"
+                                            className="form-control form-control-sm bg-body-tertiary"
                                             value={`Able-Bodied: ${formatBool(author.isAbleBodied)} | LGBTQ+: ${formatBool(author.isLGBT)}`}
                                             disabled
                                         />

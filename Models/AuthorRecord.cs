@@ -22,5 +22,6 @@
         public DateTime CreatedAt { get; set; }
         public DateTime? ModifiedDate { get; set; }
         public string? ModifiedNotes { get; set; }
+        public string? CitedWorkTitle { get; set; }
     }
 }

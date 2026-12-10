@@ -54,39 +54,39 @@ namespace PerspectivePulse.Repositories
         public async Task InsertAuthorsAsync(IEnumerable<AuthorRecord> authors)
         {
             const string sql = @"
-            IF NOT EXISTS (SELECT 1 FROM Authors WHERE NormalizedName = @NormalizedName)
-            BEGIN
-                INSERT INTO Authors (
-                    FullName,
-                    NormalizedName,
-                    Gender,
-                    RaceEthnicity,
-                    NationalityOrRegion,
-                    BirthYear,
-                    IsAbleBodied,
-                    IsLGBT,
-                    ReligiousAffiliationId,
-                    OriginClassId,
-                    AdultClassId,
-                    DataSource,
-                    IsVerified
-                )
-                VALUES (
-                    @FullName,
-                    @NormalizedName,
-                    @Gender,
-                    @RaceEthnicity,
-                    @NationalityOrRegion,
-                    @BirthYear,
-                    @IsAbleBodied,
-                    @IsLGBT,
-                    @ReligiousAffiliationId,
-                    @OriginClassId,
-                    @AdultClassId,
-                    @DataSource,
-                    @IsVerified
-                );
-            END";
+                IF NOT EXISTS (SELECT 1 FROM Authors WHERE NormalizedName = @NormalizedName)
+                BEGIN
+                    INSERT INTO Authors (
+                        FullName,
+                        NormalizedName,
+                        Gender,
+                        RaceEthnicity,
+                        NationalityOrRegion,
+                        BirthYear,
+                        IsAbleBodied,
+                        IsLGBT,
+                        ReligiousAffiliationId,
+                        OriginClassId,
+                        AdultClassId,
+                        DataSource,
+                        IsVerified
+                    )
+                    VALUES (
+                        @FullName,
+                        @NormalizedName,
+                        @Gender,
+                        @RaceEthnicity,
+                        @NationalityOrRegion,
+                        @BirthYear,
+                        @IsAbleBodied,
+                        @IsLGBT,
+                        @ReligiousAffiliationId,
+                        @OriginClassId,
+                        @AdultClassId,
+                        @DataSource,
+                        @IsVerified
+                    );
+                END";
 
             using var connection = new SqlConnection(_connectionString);
             await connection.ExecuteAsync(sql, authors);
@@ -95,32 +95,32 @@ namespace PerspectivePulse.Repositories
         public async Task InsertSuggestedEditAsync(SuggestedEditRequest edit)
         {
             const string sql = @"
-            INSERT INTO SuggestedEdits (
-                AuthorName,
-                SuggestedGender,
-                SuggestedRaceEthnicity,
-                SuggestedNationalityOrRegion,
-                SuggestedBirthYear,
-                SuggestedIsAbleBodied,
-                SuggestedIsLGBT,
-                SuggestedReligiousAffiliationId,
-                SuggestedOriginClassId,
-                SuggestedAdultClassId,
-                Notes
-            )
-            VALUES (
-                @AuthorName,
-                @SuggestedGender,
-                @SuggestedRaceEthnicity,
-                @SuggestedNationalityOrRegion,
-                @SuggestedBirthYear,
-                @SuggestedIsAbleBodied,
-                @SuggestedIsLGBT,
-                @SuggestedReligiousAffiliationId,
-                @SuggestedOriginClassId,
-                @SuggestedAdultClassId,
-                @Notes
-            );";
+                INSERT INTO SuggestedEdits (
+                    AuthorName,
+                    SuggestedGender,
+                    SuggestedRaceEthnicity,
+                    SuggestedNationalityOrRegion,
+                    SuggestedBirthYear,
+                    SuggestedIsAbleBodied,
+                    SuggestedIsLGBT,
+                    SuggestedReligiousAffiliationId,
+                    SuggestedOriginClassId,
+                    SuggestedAdultClassId,
+                    Notes
+                )
+                VALUES (
+                    @AuthorName,
+                    @SuggestedGender,
+                    @SuggestedRaceEthnicity,
+                    @SuggestedNationalityOrRegion,
+                    @SuggestedBirthYear,
+                    @SuggestedIsAbleBodied,
+                    @SuggestedIsLGBT,
+                    @SuggestedReligiousAffiliationId,
+                    @SuggestedOriginClassId,
+                    @SuggestedAdultClassId,
+                    @Notes
+                );";
 
             using var connection = new SqlConnection(_connectionString);
             await connection.ExecuteAsync(sql, edit);
@@ -129,9 +129,9 @@ namespace PerspectivePulse.Repositories
         public async Task<IEnumerable<LookupOption>> GetReligiousAffiliationsAsync()
         {
             const string sql = @"
-            SELECT ReligiousAffiliationId AS Id, Name 
-            FROM ReligiousAffiliations 
-            ORDER BY ReligiousAffiliationId;";
+                SELECT ReligiousAffiliationId AS Id, Name 
+                FROM ReligiousAffiliations 
+                ORDER BY ReligiousAffiliationId;";
 
             using var connection = new SqlConnection(_connectionString);
             return await connection.QueryAsync<LookupOption>(sql);
@@ -140,9 +140,9 @@ namespace PerspectivePulse.Repositories
         public async Task<IEnumerable<LookupOption>> GetSocioeconomicClassesAsync()
         {
             const string sql = @"
-            SELECT SocioeconomicClassId AS Id, Name 
-            FROM SocioeconomicClasses 
-            ORDER BY SocioeconomicClassId;";
+                SELECT SocioeconomicClassId AS Id, Name 
+                FROM SocioeconomicClasses 
+                ORDER BY SocioeconomicClassId;";
 
             using var connection = new SqlConnection(_connectionString);
             return await connection.QueryAsync<LookupOption>(sql);
@@ -152,9 +152,9 @@ namespace PerspectivePulse.Repositories
         {
             using var connection = new SqlConnection(_connectionString);
             const string sql = @"
-        SELECT * FROM SuggestedEdits
-        WHERE StatusId = 1
-        ORDER BY SubmittedAt DESC;";
+                SELECT * FROM SuggestedEdits
+                WHERE StatusId = 1
+                ORDER BY SubmittedAt DESC;";
             return await connection.QueryAsync<PendingEditItem>(sql);
         }
 
@@ -176,30 +176,30 @@ namespace PerspectivePulse.Repositories
                 if (approve)
                 {
                     const string updateAuthorSql = @"
-                UPDATE Authors
-                SET Gender = COALESCE(@SuggestedGender, Gender),
-                    RaceEthnicity = COALESCE(@SuggestedRaceEthnicity, RaceEthnicity),
-                    NationalityOrRegion = COALESCE(@SuggestedNationalityOrRegion, NationalityOrRegion),
-                    BirthYear = COALESCE(@SuggestedBirthYear, BirthYear),
-                    IsAbleBodied = COALESCE(@SuggestedIsAbleBodied, IsAbleBodied),
-                    IsLGBT = COALESCE(@SuggestedIsLGBT, IsLGBT),
-                    ReligiousAffiliationId = COALESCE(@SuggestedReligiousAffiliationId, ReligiousAffiliationId),
-                    OriginClassId = COALESCE(@SuggestedOriginClassId, OriginClassId),
-                    AdultClassId = COALESCE(@SuggestedAdultClassId, AdultClassId),
-                    IsVerified = 1,
-                    DataSource = 'Community_Verified',
-                    ModifiedDate = GETUTCDATE(),
-                    ModifiedNotes = COALESCE(@Notes, ModifiedNotes)
-                WHERE NormalizedName = LOWER(LTRIM(RTRIM(@AuthorName)))
-                   OR FullName = @AuthorName;";
+                        UPDATE Authors
+                        SET Gender = COALESCE(@SuggestedGender, Gender),
+                            RaceEthnicity = COALESCE(@SuggestedRaceEthnicity, RaceEthnicity),
+                            NationalityOrRegion = COALESCE(@SuggestedNationalityOrRegion, NationalityOrRegion),
+                            BirthYear = COALESCE(@SuggestedBirthYear, BirthYear),
+                            IsAbleBodied = COALESCE(@SuggestedIsAbleBodied, IsAbleBodied),
+                            IsLGBT = COALESCE(@SuggestedIsLGBT, IsLGBT),
+                            ReligiousAffiliationId = COALESCE(@SuggestedReligiousAffiliationId, ReligiousAffiliationId),
+                            OriginClassId = COALESCE(@SuggestedOriginClassId, OriginClassId),
+                            AdultClassId = COALESCE(@SuggestedAdultClassId, AdultClassId),
+                            IsVerified = 1,
+                            DataSource = 'Community_Verified',
+                            ModifiedDate = GETUTCDATE(),
+                            ModifiedNotes = COALESCE(@Notes, ModifiedNotes)
+                        WHERE NormalizedName = LOWER(LTRIM(RTRIM(@AuthorName)))
+                           OR FullName = @AuthorName;";
 
                     await connection.ExecuteAsync(updateAuthorSql, edit, transaction);
                 }
 
                 const string updateEditSql = @"
-            UPDATE SuggestedEdits
-            SET StatusId = @NewStatusId
-            WHERE EditId = @EditId;";
+                    UPDATE SuggestedEdits
+                    SET StatusId = @NewStatusId
+                    WHERE EditId = @EditId;";
 
                 await connection.ExecuteAsync(
                     updateEditSql,

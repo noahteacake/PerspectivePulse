@@ -12,4 +12,17 @@ namespace PerspectivePulse.Repositories
         Task<IEnumerable<PendingEditItem>> GetPendingSuggestedEditsAsync();
         Task<bool> ReviewSuggestedEditAsync(int editId, bool approve);
     }
+
+    public class AuthorForm
+    {
+        public string AuthorName { get; set; }
+        public string WorkTitle { get; set; }
+        public bool IsSubmitting { get; set; }
+
+        public void HandleSubmit()
+        {
+            // Handle form submission logic
+        }
+    }
 }
+

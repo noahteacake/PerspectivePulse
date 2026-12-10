@@ -88,7 +88,7 @@ export const SyllabusUploader: React.FC<SyllabusUploaderProps> = ({
         'border border-2 border-dashed rounded-4 p-5 text-center transition',
         isDragging
             ? 'border-primary bg-primary-subtle'
-            : 'border-secondary-subtle bg-light',
+            : 'border-secondary-subtle bg-body-tertiary',
         isLoading ? 'border-primary bg-white' : 'cursor-pointer',
     ].join(' ');
 
@@ -122,7 +122,7 @@ export const SyllabusUploader: React.FC<SyllabusUploaderProps> = ({
                         >
                             <span className="visually-hidden">Analyzing...</span>
                         </div>
-                        <h3 className="h5 fw-semibold text-dark mb-2">
+                        <h3 className="h5 fw-semibold text-body mb-2">
                             Analyzing Syllabus Authors...
                         </h3>
                         <p className="text-primary small fw-medium mb-1">
@@ -135,7 +135,7 @@ export const SyllabusUploader: React.FC<SyllabusUploaderProps> = ({
                 ) : (
                     <>
                         <UploadCloud size={40} className="text-primary mb-3" />
-                        <h3 className="h5 fw-semibold text-dark mb-2">
+                        <h3 className="h5 fw-semibold text-body mb-2">
                             Upload your course syllabus
                         </h3>
                         <p className="text-muted small mb-3">
@@ -162,7 +162,7 @@ export const SyllabusUploader: React.FC<SyllabusUploaderProps> = ({
                     </span>
                     <button
                         type="button"
-                        className="btn btn-outline-secondary bg-white text-dark d-inline-flex align-items-center gap-2 shadow-sm"
+                        className="btn btn-outline-secondary bg-white text-body d-inline-flex align-items-center gap-2 shadow-sm"
                         onClick={handleSampleClick}
                     >
                         <Sparkles size={16} className="text-primary" />
@@ -172,7 +172,7 @@ export const SyllabusUploader: React.FC<SyllabusUploaderProps> = ({
             )}
             {!isLoading && (
                 <div className="mt-5 mb-5 pt-4 pb-3 border-top text-start">
-                    <h2 className="h5 fw-semibold text-dark mb-3">
+                    <h2 className="h5 fw-semibold text-body mb-3">
                         Frequently Asked Questions
                     </h2>
 
@@ -182,7 +182,7 @@ export const SyllabusUploader: React.FC<SyllabusUploaderProps> = ({
                         <div className="accordion-item">
                             <h3 className="accordion-header">
                                 <button
-                                    className={`accordion-button fw-medium text-dark ${openFaq === 1 ? '' : 'collapsed'}`}
+                                    className={`accordion-button fw-medium text-body ${openFaq === 1 ? '' : 'collapsed'}`}
                                     type="button"
                                     onClick={() => toggleFaq(1)}
                                     aria-expanded={openFaq === 1}
@@ -201,7 +201,7 @@ export const SyllabusUploader: React.FC<SyllabusUploaderProps> = ({
                         <div className="accordion-item">
                             <h3 className="accordion-header">
                                 <button
-                                    className={`accordion-button fw-medium text-dark ${openFaq === 2 ? '' : 'collapsed'}`}
+                                    className={`accordion-button fw-medium text-body ${openFaq === 2 ? '' : 'collapsed'}`}
                                     type="button"
                                     onClick={() => toggleFaq(2)}
                                     aria-expanded={openFaq === 2}
@@ -257,7 +257,7 @@ export const SyllabusUploader: React.FC<SyllabusUploaderProps> = ({
                         <div className="accordion-item">
                             <h3 className="accordion-header">
                                 <button
-                                    className={`accordion-button fw-medium text-dark ${openFaq === 3 ? '' : 'collapsed'}`}
+                                    className={`accordion-button fw-medium text-body ${openFaq === 3 ? '' : 'collapsed'}`}
                                     type="button"
                                     onClick={() => toggleFaq(3)}
                                     aria-expanded={openFaq === 3}

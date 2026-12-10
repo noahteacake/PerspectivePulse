@@ -74,7 +74,8 @@ export function App() {
             ) : (
                 <AuditDashboard
                     result={auditResult}
-                    onReset={() => setAuditResult(null)}
+                            onReset={() => setAuditResult(null)}
+                            apiBaseUrl={API_BASE_URL}
                     onSelectAuthorForEdit={(author) => setEditingAuthor(author)}
                         />
             )}
